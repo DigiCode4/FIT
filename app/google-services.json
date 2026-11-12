@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "145991337431",
+    "project_id": "fit-app-359fa",
+    "storage_bucket": "fit-app-359fa.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:145991337431:android:adf623823742ebb4c83792",
+        "android_client_info": {
+          "package_name": "com.example.fit"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyByqQ2GcMWRERu9XKtK4qMxlRj7Ptdf1jY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
