@@ -25,6 +25,7 @@ class MainActivity : AppCompatActivity() {
 
                 val email = etEmail.text.toString().trim()
                 val password = etPassword.text.toString()
+                val test = "test"
 
                 // Check if fields are empty
                 if (email.isEmpty() || password.isEmpty()) {
