@@ -12,10 +12,11 @@
         android:id="@+id/topBar"
         android:layout_width="0dp"
         android:layout_height="60dp"
-        android:layout_margin="12dp"
+        android:layout_marginTop="16dp"
         android:background="@drawable/bg_top_bar"
         android:paddingHorizontal="20dp"
         app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.0"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
@@ -50,8 +51,7 @@
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@id/btnProfile"
             app:layout_constraintTop_toTopOf="parent"
-            app:srcCompat="@drawable/notification"
-            />
+            app:srcCompat="@drawable/notification" />
 
         <ImageView
             android:id="@+id/btnProfile"
@@ -60,19 +60,17 @@
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent"
-            app:srcCompat="@drawable/user"
-            />
+            app:srcCompat="@drawable/user" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/streakContainer"
-        android:layout_width="116dp"
-        android:layout_height="103dp"
-        android:layout_marginTop="20dp"
+        android:layout_width="150dp"
+        android:layout_height="133dp"
+        android:layout_marginTop="16dp"
         android:background="@drawable/bg_streak_circle"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.484"
+        app:layout_constraintHorizontal_bias="0.498"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/topBar">
 
@@ -105,8 +103,8 @@
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/workoutCard"
-        android:layout_width="352dp"
-        android:layout_height="285dp"
+        android:layout_width="344dp"
+        android:layout_height="359dp"
         android:layout_marginHorizontal="16dp"
         android:layout_marginBottom="16dp"
         android:background="@drawable/bg_workout_card"
@@ -276,15 +274,16 @@
     </androidx.constraintlayout.widget.ConstraintLayout>
 
 
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/bottomNav"
         android:layout_width="0dp"
         android:layout_height="56dp"
-        android:layout_marginBottom="12dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent">
+        app:layout_constraintHorizontal_bias="0.0"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.976">
 
         <ImageView
             android:id="@+id/navPlans"
