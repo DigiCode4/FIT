@@ -50,7 +50,7 @@ class MainActivity : AppCompatActivity() {
                                 ).show()
 
                                 startActivity(
-                                    Intent(this, Home::class.java)
+                                    Intent(this, Dashboard::class.java)
                                 )
 
                                 finish()
