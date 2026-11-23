@@ -65,7 +65,6 @@
     <EditText
         android:id="@+id/etBirthday"
         android:layout_marginLeft="25dp"
-        android:layout_marginRight="25dp"
         android:layout_width="145dp"
         android:layout_height="wrap_content"
         android:background="@drawable/bg_email_field"
@@ -84,9 +83,9 @@
 
     <EditText
         android:id="@+id/etContact"
-        android:layout_width="205dp"
+        android:layout_width="210dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
+        android:layout_marginStart="6dp"
         android:layout_marginBottom="30dp"
         android:background="@drawable/bg_email_field"
         android:hint=" Contact Number"
