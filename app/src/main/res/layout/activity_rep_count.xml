@@ -132,5 +132,15 @@
         tools:layout_editor_absoluteX="33dp"
         tools:layout_editor_absoluteY="655dp" />
 
+    <ImageView
+        android:id="@+id/imgProfile"
+        android:layout_width="31dp"
+        android:layout_height="31dp"
+        android:background="@drawable/user"
+        android:contentDescription="Profile Picture"
+        android:scaleType="centerInside"
+        tools:layout_editor_absoluteX="347dp"
+        tools:layout_editor_absoluteY="25dp" />
+
 
 </androidx.constraintlayout.widget.ConstraintLayout>
