@@ -60,7 +60,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun goToHome() {
-        startActivity(Intent(this, Home::class.java))
+        startActivity(Intent(this, Dashboard::class.java))
         finish()
     }
 }//resolve
