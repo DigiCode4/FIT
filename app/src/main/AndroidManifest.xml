@@ -44,15 +44,15 @@
         <activity
             android:name=".addMeasure"
             android:exported="false"
-            android:theme="@style/Theme.AppCompat.Dialog" />
+            android:theme="@style/Theme.Material3.DayNight.Dialog" />
         <activity
             android:name=".changePass"
             android:exported="false"
-            android:theme="@style/Theme.AppCompat.Dialog" />
+            android:theme="@style/Theme.Material3.DayNight.Dialog" />
         <activity
             android:name=".changeProfile"
             android:exported="false"
-            android:theme="@style/Theme.AppCompat.Dialog" />
+            android:theme="@style/Theme.Material3.DayNight.Dialog" />
     </application>
 
 </manifest>
