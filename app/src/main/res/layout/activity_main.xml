@@ -117,7 +117,7 @@
         android:layout_marginLeft="25dp"
         android:layout_marginRight="25dp"
         android:background="@drawable/bt_outline"
-        android:backgroundTint="#FFFFFF"
+        android:backgroundTint="#00E5E5"
         android:text="Sign Up"
         android:textColor="#FFFF"
         app:layout_constraintBottom_toBottomOf="parent"
