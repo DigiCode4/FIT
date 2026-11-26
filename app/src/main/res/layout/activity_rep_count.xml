@@ -35,7 +35,7 @@
         app:layout_constraintVertical_bias="0.019"/>
 
     <Button
-        android:id="@+id/btSubRep"
+        android:id="@+id/btnSubRep"
         android:layout_width="250dp"
         android:layout_height="wrap_content"
         android:backgroundTint="#E07171"
@@ -44,11 +44,11 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintHorizontal_bias="0.496"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/btAddRep"
+        app:layout_constraintTop_toBottomOf="@+id/btnAddRep"
         app:layout_constraintVertical_bias="0.054" />
 
     <Button
-        android:id="@+id/btCompleteSet"
+        android:id="@+id/btnCompleteSet"
         android:layout_width="250dp"
         android:layout_height="wrap_content"
         android:backgroundTint="#2C2C2C"
@@ -57,11 +57,11 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintHorizontal_bias="0.496"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/btSubRep"
+        app:layout_constraintTop_toBottomOf="@+id/btnSubRep"
         app:layout_constraintVertical_bias="0.069" />
 
     <Button
-        android:id="@+id/btAddRep"
+        android:id="@+id/btnAddRep"
         android:layout_width="250dp"
         android:layout_height="wrap_content"
         android:backgroundTint="#81E6A2"

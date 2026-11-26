@@ -12,6 +12,7 @@
         android:layout_width="0dp"
         android:layout_height="50dp"
         android:layout_marginStart="16dp"
+        android:layout_marginTop="20dp"
         android:layout_marginEnd="16dp"
         android:background="@drawable/bg_header"
         app:layout_constraintBottom_toBottomOf="parent"
@@ -21,34 +22,43 @@
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintVertical_bias="0.019" />
 
-    <ImageView
-        android:id="@+id/tvMenu"
+    <ImageButton
+        android:id="@+id/btnMenu"
         android:layout_width="32dp"
         android:layout_height="31dp"
         android:layout_marginStart="12dp"
         android:background="@drawable/menu"
+        android:contentDescription="Menu"
         app:layout_constraintBottom_toBottomOf="@id/ivHeader"
         app:layout_constraintStart_toStartOf="@id/ivHeader"
         app:layout_constraintTop_toTopOf="@id/ivHeader" />
 
 
-    <TextView
-        android:id="@+id/textView6"
+    <Button
+        android:id="@+id/btnHome"
+        style="?android:attr/borderlessButtonStyle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:minWidth="0dp"
+        android:minHeight="0dp"
+        android:padding="0dp"
+        android:stateListAnimator="@null"
         android:text="Home"
+        android:textAllCaps="false"
         android:textColor="#FFFFFF"
         android:textSize="14sp"
         android:textStyle="bold"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@+id/imgProfile"
-        app:layout_constraintHorizontal_bias="0.206"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_bias="0.034" />
+        app:layout_constraintBottom_toBottomOf="@+id/ivHeader"
+        app:layout_constraintEnd_toStartOf="@+id/btnProfile"
+        app:layout_constraintHorizontal_bias="0.200"
+        app:layout_constraintStart_toStartOf="@+id/ivHeader"
+        app:layout_constraintTop_toTopOf="@+id/ivHeader"
+         />
 
-    <ImageView
-        android:id="@+id/imgProfile"
+    <ImageButton
+        android:id="@+id/btnProfile"
         android:layout_width="31dp"
         android:layout_height="31dp"
         android:background="@drawable/user"

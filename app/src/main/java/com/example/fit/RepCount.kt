@@ -17,8 +17,8 @@ class RepCount : AppCompatActivity() {
         fun render() { tvCount.text = "$reps / $sets" }
         render()
 
-        findViewById<Button>(R.id.button).setOnClickListener { reps++; render() }
-        findViewById<Button>(R.id.button2).setOnClickListener { if (reps > 0) reps--; render() }
-        findViewById<Button>(R.id.button3).setOnClickListener { sets++; reps = 0; render() }
+        findViewById<Button>(R.id.btnAddRep).setOnClickListener { reps++; render() }
+        findViewById<Button>(R.id.btnSubRep).setOnClickListener { if (reps > 0) reps--; render() }
+        findViewById<Button>(R.id.btnCompleteSet).setOnClickListener { sets++; reps = 0; render() }
     }
 }
