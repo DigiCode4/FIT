@@ -8,7 +8,6 @@ import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.auth.FirebaseAuth
 
 class changePass : AppCompatActivity() {
-    private val rules = Regex("^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[!@#\$%^&*])\\S{8,}\$")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -25,7 +24,7 @@ class changePass : AppCompatActivity() {
             val newPass = etNew.text.toString()
             val confirm = etConfirm.text.toString()
             when {
-                !rules.matches(newPass) -> toast("Password doesn't meet the listed rules")
+                !PasswordRules.isValid(newPass) -> toast("Password doesn't meet the listed rules")
                 newPass != confirm -> toast("Passwords don't match")
                 else -> {
                     val user = FirebaseAuth.getInstance().currentUser
