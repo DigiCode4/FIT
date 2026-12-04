@@ -1,5 +1,6 @@
 package com.example.fit
 
+import android.graphics.Bitmap
 import android.os.Bundle
 import android.widget.Button
 import android.widget.ImageView
@@ -10,12 +11,18 @@ import androidx.appcompat.app.AppCompatActivity
 
 class changeProfile : AppCompatActivity() {
 
+    // The photo the person picked/took this visit; null until they choose one
+    private var selected: Bitmap? = null
+
     private val pickImage = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) findViewById<ImageView>(R.id.imgProfilePreview).setImageURI(uri)
+        if (uri != null) {
+            val bmp = PhotoCodec.fromUri(this, uri)
+            if (bmp != null) setPhoto(bmp) else toast("Couldn't read that image")
+        }
     }
 
     private val takePhoto = registerForActivityResult(ActivityResultContracts.TakePicturePreview()) { bmp ->
-        if (bmp != null) findViewById<ImageView>(R.id.imgProfilePreview).setImageBitmap(bmp)
+        if (bmp != null) setPhoto(bmp)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -23,14 +30,46 @@ class changeProfile : AppCompatActivity() {
         setContentView(R.layout.activity_change_profile)
         window.setBackgroundDrawableResource(android.R.color.transparent)
 
+        // Show the current picture until a new one is chosen
+        FitRepo.loadProfile().addOnSuccessListener { doc ->
+            val current = PhotoCodec.fromBase64(doc.getString("photoBase64"))
+            if (current != null && selected == null) {
+                findViewById<ImageView>(R.id.imgProfilePreview).setImageBitmap(current)
+            }
+        }
+
+        val btnSave = findViewById<Button>(R.id.btnSave)
+
         findViewById<Button>(R.id.btnChooseFromLibrary).setOnClickListener {
             pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         }
         findViewById<Button>(R.id.btnTakePhoto).setOnClickListener { takePhoto.launch(null) }
         findViewById<Button>(R.id.btnCancel).setOnClickListener { finish() }
-        findViewById<Button>(R.id.btnSave).setOnClickListener {
-            Toast.makeText(this, "Profile picture updated", Toast.LENGTH_SHORT).show()
-            finish()
+
+        btnSave.setOnClickListener {
+            val bmp = selected
+            if (bmp == null) {
+                toast("Choose or take a photo first")
+                return@setOnClickListener
+            }
+
+            btnSave.isEnabled = false
+            FitRepo.updateProfile(mapOf("photoBase64" to PhotoCodec.toBase64(bmp)))
+                .addOnSuccessListener {
+                    toast("Profile picture updated")
+                    finish()
+                }
+                .addOnFailureListener { e ->
+                    btnSave.isEnabled = true
+                    toast(e.message ?: "Couldn't save picture")
+                }
         }
     }
+
+    private fun setPhoto(bmp: Bitmap) {
+        selected = bmp
+        findViewById<ImageView>(R.id.imgProfilePreview).setImageBitmap(bmp)
+    }
+
+    private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
 }

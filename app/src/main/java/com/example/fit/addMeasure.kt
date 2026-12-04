@@ -5,9 +5,6 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.SetOptions
 
 class addMeasure : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -28,16 +25,9 @@ class addMeasure : AppCompatActivity() {
                 Toast.makeText(this, "Enter a valid weight and height", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            val uid = FirebaseAuth.getInstance().currentUser?.uid
-            if (uid == null) { finish(); return@setOnClickListener }
-
-            val meters = height / 100.0
-            val bmi = weight / (meters * meters)
-            val data = hashMapOf<String, Any>("weight" to weight, "height" to height, "bmi" to bmi)
 
             btnSave.isEnabled = false
-            FirebaseFirestore.getInstance().collection("users").document(uid)
-                .set(data, SetOptions.merge())
+            FitRepo.saveMeasurement(weight, height)
                 .addOnSuccessListener {
                     Toast.makeText(this, "Measurement saved", Toast.LENGTH_SHORT).show()
                     finish()
