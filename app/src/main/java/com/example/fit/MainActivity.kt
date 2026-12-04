@@ -2,11 +2,17 @@ package com.example.fit
 
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
+import android.util.Patterns
 import android.widget.Button
 import android.widget.EditText
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.FirebaseTooManyRequestsException
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthException
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 
 class MainActivity : AppCompatActivity() {
 
@@ -15,9 +21,8 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Already signed in? Skip the login screen.
         if (auth.currentUser != null) {
-            goToHome()
+            goToDashboard()
             return
         }
 
@@ -37,19 +42,22 @@ class MainActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
+            if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+                Toast.makeText(this, "Enter a valid email address", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
             btnLogin.isEnabled = false
             auth.signInWithEmailAndPassword(email, password)
                 .addOnCompleteListener(this) { task ->
                     btnLogin.isEnabled = true
                     if (task.isSuccessful) {
                         Toast.makeText(this, "Login Successful!", Toast.LENGTH_SHORT).show()
-                        goToHome()
+                        goToDashboard()
                     } else {
-                        Toast.makeText(
-                            this,
-                            task.exception?.message ?: "Login failed",
-                            Toast.LENGTH_LONG
-                        ).show()
+                        Log.w(TAG, "signInWithEmailAndPassword failed", task.exception)
+                        etPassword.text.clear()
+                        Toast.makeText(this, loginErrorMessage(task.exception), Toast.LENGTH_LONG).show()
                     }
                 }
         }
@@ -59,8 +67,26 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun goToHome() {
+    private fun loginErrorMessage(e: Exception?): String = when {
+        e is FirebaseNetworkException ->
+            "No internet connection. Check your network and try again."
+        e is FirebaseTooManyRequestsException ->
+            "Too many attempts. Please wait a while and try again."
+        e is FirebaseAuthInvalidCredentialsException ->
+            "Incorrect email or password."
+        e is FirebaseAuthException && e.errorCode == "ERROR_USER_DISABLED" ->
+            "This account has been disabled."
+        e is FirebaseAuthException && e.errorCode == "ERROR_USER_NOT_FOUND" ->
+            "Incorrect email or password."
+        else -> e?.message ?: "Login failed"
+    }
+
+    private fun goToDashboard() {
         startActivity(Intent(this, Dashboard::class.java))
         finish()
     }
-}//resolve
+
+    companion object {
+        private const val TAG = "Login"
+    }
+}
