@@ -173,9 +173,8 @@ class RepCount : AppCompatActivity() {
 
     companion object {
         private const val TAG = "RepCount"
-        private const val TARGET_REPS = 15   // matches android:max="15" on the bars
-        private const val TOTAL_SETS = 3     // the layout has 3 set bars
-
+        private const val TARGET_REPS = 15
+        private const val TOTAL_SETS = 3
         private const val KEY_REPS = "reps"
         private const val KEY_SET_REPS = "setReps"
         private const val KEY_SESSION = "sessionId"

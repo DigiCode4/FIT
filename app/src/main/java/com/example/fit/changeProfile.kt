@@ -11,7 +11,6 @@ import androidx.appcompat.app.AppCompatActivity
 
 class changeProfile : AppCompatActivity() {
 
-    // The photo the person picked/took this visit; null until they choose one
     private var selected: Bitmap? = null
 
     private val pickImage = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -30,7 +29,6 @@ class changeProfile : AppCompatActivity() {
         setContentView(R.layout.activity_change_profile)
         window.setBackgroundDrawableResource(android.R.color.transparent)
 
-        // Show the current picture until a new one is chosen
         FitRepo.loadProfile().addOnSuccessListener { doc ->
             val current = PhotoCodec.fromBase64(doc.getString("photoBase64"))
             if (current != null && selected == null) {

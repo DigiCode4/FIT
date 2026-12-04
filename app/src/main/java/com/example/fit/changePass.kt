@@ -36,7 +36,6 @@ class changePass : AppCompatActivity() {
                             toast("Password updated")
                             finish()
                         } else {
-                            // Firebase may require a recent login before changing the password
                             toast(task.exception?.message ?: "Couldn't update password")
                         }
                     }

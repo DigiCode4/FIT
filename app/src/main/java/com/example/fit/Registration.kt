@@ -59,7 +59,6 @@ class Registration : AppCompatActivity() {
 
             btnRegister.isEnabled = false
 
-            // Step 1: create the account in Firebase Authentication
             auth.createUserWithEmailAndPassword(email, password)
                 .addOnCompleteListener(this) { task ->
                     if (!task.isSuccessful) {
@@ -84,7 +83,6 @@ class Registration : AppCompatActivity() {
                         "email" to email
                     )
 
-                    // Step 2: save the profile in Firestore
                     db.collection("users")
                         .document(user.uid)
                         .set(userData)
@@ -94,7 +92,7 @@ class Registration : AppCompatActivity() {
                                 goToDashboard()
                             } else {
                                 toast("Registration successful! Please log in.")
-                                auth.signOut() // Firebase signs the new user in automatically
+                                auth.signOut()
                                 goToLogin()
                             }
                         }
@@ -134,6 +132,6 @@ class Registration : AppCompatActivity() {
 
     companion object {
         private const val TAG = "Register"
-        private const val AUTO_LOGIN = false // true = sign up logs the user straight in
+        private const val AUTO_LOGIN = false
     }
 }

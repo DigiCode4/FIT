@@ -20,21 +20,6 @@ import com.google.firebase.firestore.SetOptions
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.util.UUID
-
-/**
- * Firestore layout (everything lives under the signed-in user):
- *
- * users/{uid}                     profile + latest measurement + settings
- *     firstName, lastName, birthday, contact, email   (written by Registration)
- *     weight, height, bmi, measuredAt                 (latest measurement)
- *     photoBase64                                     (small profile picture)
- *     settings { units: "metric", ... }
- * users/{uid}/measurements/{id}   weight, height, bmi, createdAt          (history)
- * users/{uid}/repStats/{id}       sessionId, setNumber, reps, createdAt   (one doc per completed set)
- *
- * Every function returns a Task, so callers attach addOnSuccessListener / addOnFailureListener.
- * If nobody is signed in, the Task fails with "Not signed in" instead of crashing.
- */
 object FitRepo {
 
     private val db get() = FirebaseFirestore.getInstance()
@@ -45,16 +30,13 @@ object FitRepo {
     private fun <T> notSignedIn(): Task<T> =
         Tasks.forException(IllegalStateException("Not signed in"))
 
-    // ---------------------------------------------------------------- profile
 
     fun loadProfile(): Task<DocumentSnapshot> =
         userRef()?.get() ?: notSignedIn()
 
-    /** Merges the given fields into users/{uid}; other fields are left alone. */
     fun updateProfile(fields: Map<String, Any>): Task<Void> =
         userRef()?.set(fields, SetOptions.merge()) ?: notSignedIn()
 
-    // ---------------------------------------------------------------- settings
 
     val DEFAULT_SETTINGS: Map<String, Any> = mapOf("units" to "metric")
 
@@ -65,16 +47,10 @@ object FitRepo {
         DEFAULT_SETTINGS + saved
     }
 
-    /** Only the keys you pass are changed, e.g. saveSettings(mapOf("units" to "imperial")). */
     fun saveSettings(changes: Map<String, Any>): Task<Void> =
         updateProfile(mapOf("settings" to changes))
 
-    // ---------------------------------------------------------------- measurements
 
-    /**
-     * Adds a history entry AND updates the "latest" weight/height/bmi on the user doc,
-     * in one atomic batch, so the profile screen keeps working as before.
-     */
     fun saveMeasurement(weightKg: Double, heightCm: Double): Task<Void> {
         val user = userRef() ?: return notSignedIn()
         val meters = heightCm / 100.0
@@ -103,16 +79,12 @@ object FitRepo {
         return batch.commit()
     }
 
-    /** Newest first. Not shown on any screen yet; use it for a history list or chart. */
     fun measurementHistory(limit: Long = 30): Task<QuerySnapshot> =
         userRef()?.collection("measurements")
             ?.orderBy("createdAt", Query.Direction.DESCENDING)
             ?.limit(limit)
             ?.get() ?: notSignedIn()
 
-    // ---------------------------------------------------------------- rep stats
-
-    /** One id per visit to the rep counter, so sets can be grouped into workouts later. */
     fun newSessionId(): String = UUID.randomUUID().toString()
 
     fun saveSet(sessionId: String, setNumber: Int, reps: Int): Task<DocumentReference> =
@@ -125,7 +97,6 @@ object FitRepo {
             )
         ) ?: notSignedIn()
 
-    /** Newest first. Not shown on any screen yet; use it for the dashboard. */
     fun recentSets(limit: Long = 50): Task<QuerySnapshot> =
         userRef()?.collection("repStats")
             ?.orderBy("createdAt", Query.Direction.DESCENDING)
@@ -133,15 +104,10 @@ object FitRepo {
             ?.get() ?: notSignedIn()
 }
 
-/**
- * Profile pictures are stored as a small Base64 JPEG (256px, roughly 20-40 KB) directly in
- * the user document. Firestore documents are capped at 1 MiB, so never store full-size photos.
- */
 object PhotoCodec {
 
     private const val MAX_SIDE = 256
 
-    /** Reads an image from the picker, downsampled and rotated upright. Null if it can't be read. */
     fun fromUri(context: Context, uri: Uri): Bitmap? = try {
         val resolver = context.contentResolver
 

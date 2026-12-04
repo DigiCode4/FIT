@@ -59,7 +59,6 @@ class userSettings : AppCompatActivity() {
         loadProfile()
     }
 
-    /** Fills the screen with what the person entered at registration (stored in users/{uid}). */
     private fun loadProfile() {
         // The email is available from Firebase Auth immediately, even before Firestore answers
         setText(ID_EMAIL, auth.currentUser?.email ?: "")
@@ -93,11 +92,6 @@ class userSettings : AppCompatActivity() {
             }
     }
 
-    /**
-     * Looks the view up by name so a mismatch with the XML shows up in Logcat
-     * (filter: UserSettings) instead of crashing or silently showing nothing.
-     * Works for TextView and EditText (EditText extends TextView).
-     */
     private fun setText(idName: String, text: String) {
         val id = resources.getIdentifier(idName, "id", packageName)
         if (id == 0) {
@@ -129,8 +123,7 @@ class userSettings : AppCompatActivity() {
     companion object {
         private const val TAG = "UserSettings"
 
-        // These must match the android:id values in activity_user_settings.xml
-        private const val ID_HEADER_NAME = "tvName"          // bold name under the avatar
+        private const val ID_HEADER_NAME = "tvName"
         private const val ID_NAME = "etFullName"
         private const val ID_EMAIL = "etEmail"
         private const val ID_CONTACT = "etContactNumber"
