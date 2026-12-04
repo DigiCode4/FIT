@@ -3,6 +3,7 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#1C2126">
@@ -55,7 +56,7 @@
         app:layout_constraintHorizontal_bias="0.200"
         app:layout_constraintStart_toStartOf="@+id/ivHeader"
         app:layout_constraintTop_toTopOf="@+id/ivHeader"
-         />
+        />
 
     <ImageButton
         android:id="@+id/btnProfile"
@@ -284,12 +285,13 @@
         android:id="@+id/bottomNav"
         android:layout_width="0dp"
         android:layout_height="56dp"
+        android:layout_marginBottom="24dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintHorizontal_bias="0.0"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_bias="1.0">
+        app:layout_constraintVertical_bias="0.991">
 
         <ImageView
             android:id="@+id/navPlans"

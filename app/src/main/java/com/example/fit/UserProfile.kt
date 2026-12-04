@@ -8,6 +8,7 @@ import android.widget.ImageButton
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -18,9 +19,22 @@ class UserProfile : AppCompatActivity() {
 
     private val auth = FirebaseAuth.getInstance()
     private val db = FirebaseFirestore.getInstance()
-
+    private fun confirmLogout() {
+        AlertDialog.Builder(this)
+            .setTitle("Log out")
+            .setMessage("Are you sure you want to log out?")
+            .setPositiveButton("Log out") { _, _ ->
+                auth.signOut()
+                goToLogin()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+
+
 
         if (auth.currentUser == null) {
             goToLogin()
@@ -33,6 +47,9 @@ class UserProfile : AppCompatActivity() {
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
+        }
+        findViewById<Button>(R.id.btnLogout).setOnClickListener {
+            confirmLogout()
         }
 
         findViewById<ImageButton>(R.id.btnBack).setOnClickListener { finish() }
