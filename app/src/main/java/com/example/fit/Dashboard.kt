@@ -15,8 +15,7 @@ class Dashboard : AppCompatActivity() {
         findViewById<ImageView>(R.id.btnProfile).setOnClickListener {
             startActivity(Intent(this, UserProfile::class.java))
         }
-        findViewById<ImageView>(R.id.navWorkout).setOnClickListener {
-            startActivity(Intent(this, RepCount::class.java))
-        }
+
+        BottomNav.setup(this, Dashboard::class.java)
     }
 }

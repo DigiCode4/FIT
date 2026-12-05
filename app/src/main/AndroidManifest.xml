@@ -53,6 +53,8 @@
             android:name=".changeProfile"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.Dialog" />
+        <activity android:name=".WorkoutProgram" android:exported="false" />
+        <activity android:name=".SuggestedWorkouts" android:exported="false" />
     </application>
 
 </manifest>

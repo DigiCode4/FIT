@@ -16,15 +16,14 @@ import com.google.firebase.auth.FirebaseAuth
 
 class RepCount : AppCompatActivity() {
 
-    private var reps = 0                          // reps in the set being counted right now
-    private val setReps = mutableListOf<Int>()    // reps of each completed set, in order
+    private var reps = 0
+    private val setReps = mutableListOf<Int>()
     private val sets get() = setReps.size
 
-    // Groups every set from this visit into one workout
     private lateinit var sessionId: String
 
-    private lateinit var tvRepCount: TextView    // big number in the circle
-    private lateinit var tvSetLabel: TextView    // small header label ("Set 1 of 3")
+    private lateinit var tvRepCount: TextView
+    private lateinit var tvSetLabel: TextView
     private lateinit var bars: List<ProgressBar>
     private lateinit var barLabels: List<TextView>
 
@@ -42,7 +41,6 @@ class RepCount : AppCompatActivity() {
         setContentView(R.layout.activity_rep_count)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
-        // Restore after rotation so the counts and the workout session survive
         if (savedInstanceState != null) {
             reps = savedInstanceState.getInt(KEY_REPS)
             savedInstanceState.getIntArray(KEY_SET_REPS)?.let { setReps.addAll(it.toList()) }
@@ -66,13 +64,15 @@ class RepCount : AppCompatActivity() {
         bars.forEach { it.max = TARGET_REPS }
         render()
 
-        // Menu icon -> Dashboard (same unsaved-reps check as the system Back button)
+        BottomNav.setup(this, RepCount::class.java) { proceed ->
+            confirmLeave(proceed)
+        }
+
         findViewById<ImageView>(R.id.tvMenu).setOnClickListener {
             onBackPressedDispatcher.onBackPressed()
         }
 
-        // Profile icon -> profile screen. RepCount stays underneath, so the counts
-        // aren't lost and Back from the profile returns here.
+
         findViewById<ImageView>(R.id.imgProfile).setOnClickListener {
             startActivity(Intent(this, UserProfile::class.java))
         }
@@ -96,10 +96,8 @@ class RepCount : AppCompatActivity() {
             val setNumber = sets + 1
             val repsDone = reps
 
-            // UI updates immediately; Firestore queues the write if offline.
             FitRepo.saveSet(sessionId, setNumber, repsDone)
                 .addOnSuccessListener {
-                    // Fires once Firestore has confirmed the write on the server
                     Log.d(TAG, "Saved set $setNumber ($repsDone reps), session $sessionId")
                     Toast.makeText(applicationContext, "Set $setNumber saved", Toast.LENGTH_SHORT).show()
                 }
@@ -123,16 +121,7 @@ class RepCount : AppCompatActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (reps > 0) {
-                    AlertDialog.Builder(this@RepCount)
-                        .setTitle("Unsaved reps")
-                        .setMessage("You have $reps reps that haven't been saved as a set. Leave anyway?")
-                        .setPositiveButton("Leave") { _, _ -> goToDashboard() }
-                        .setNegativeButton("Stay", null)
-                        .show()
-                } else {
-                    goToDashboard()
-                }
+                confirmLeave { goToDashboard() }
             }
         })
     }
@@ -146,15 +135,26 @@ class RepCount : AppCompatActivity() {
         }
     }
 
+    private fun confirmLeave(onLeave: () -> Unit) {
+        if (reps > 0) {
+            AlertDialog.Builder(this)
+                .setTitle("Unsaved reps")
+                .setMessage("You have $reps reps that haven't been saved as a set. Leave anyway?")
+                .setPositiveButton("Leave") { _, _ -> onLeave() }
+                .setNegativeButton("Stay", null)
+                .show()
+        } else {
+            onLeave()
+        }
+    }
+
     private fun goToDashboard() {
         val intent = Intent(this, Dashboard::class.java)
-        // Reuse the existing Dashboard instead of stacking a new one on top
         intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         startActivity(intent)
         finish()
     }
 
-    /** Redraws the big counter, the header label and the three set bars from the current state. */
     private fun render() {
         tvRepCount.text = "$reps / $TARGET_REPS"
 
@@ -162,9 +162,9 @@ class RepCount : AppCompatActivity() {
 
         for (i in 0 until TOTAL_SETS) {
             val value = when {
-                i < sets -> setReps[i]   // finished set
-                i == sets -> reps        // the set being counted live
-                else -> 0                // not started
+                i < sets -> setReps[i]
+                i == sets -> reps
+                else -> 0
             }
             bars[i].progress = value.coerceAtMost(TARGET_REPS)
             barLabels[i].text = "$value/$TARGET_REPS"
