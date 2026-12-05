@@ -66,6 +66,11 @@ class RepCount : AppCompatActivity() {
         bars.forEach { it.max = TARGET_REPS }
         render()
 
+        // Bottom nav: Plans / Dashboard (middle) / Timer. Every tab runs the unsaved-reps check.
+        BottomNav.setup(this, RepCount::class.java) { proceed ->
+            confirmLeave(proceed)
+        }
+
         // Menu icon -> Dashboard (same unsaved-reps check as the system Back button)
         findViewById<ImageView>(R.id.tvMenu).setOnClickListener {
             onBackPressedDispatcher.onBackPressed()
@@ -123,16 +128,7 @@ class RepCount : AppCompatActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (reps > 0) {
-                    AlertDialog.Builder(this@RepCount)
-                        .setTitle("Unsaved reps")
-                        .setMessage("You have $reps reps that haven't been saved as a set. Leave anyway?")
-                        .setPositiveButton("Leave") { _, _ -> goToDashboard() }
-                        .setNegativeButton("Stay", null)
-                        .show()
-                } else {
-                    goToDashboard()
-                }
+                confirmLeave { goToDashboard() }
             }
         })
     }
@@ -143,6 +139,20 @@ class RepCount : AppCompatActivity() {
             outState.putInt(KEY_REPS, reps)
             outState.putIntArray(KEY_SET_REPS, setReps.toIntArray())
             outState.putString(KEY_SESSION, sessionId)
+        }
+    }
+
+    /** Runs [onLeave] right away, or after confirmation if there are unsaved reps. */
+    private fun confirmLeave(onLeave: () -> Unit) {
+        if (reps > 0) {
+            AlertDialog.Builder(this)
+                .setTitle("Unsaved reps")
+                .setMessage("You have $reps reps that haven't been saved as a set. Leave anyway?")
+                .setPositiveButton("Leave") { _, _ -> onLeave() }
+                .setNegativeButton("Stay", null)
+                .show()
+        } else {
+            onLeave()
         }
     }
 
