@@ -24,9 +24,7 @@ class SuggestedWorkouts : AppCompatActivity() {
         setContentView(R.layout.activity_suggested_workouts)
 
         findViewById<RecyclerView>(R.id.rvMuscleGroups).layoutManager = LinearLayoutManager(this)
-        // TODO: set an adapter that inflates item_muscle_group.xml
 
-        // Menu icon -> back to the workout program
         findViewById<ImageView>(R.id.tvMenu).setOnClickListener { finish() }
 
         findViewById<ImageView>(R.id.imgProfile).setOnClickListener {
