@@ -14,6 +14,10 @@ import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.firestore.FirebaseFirestore
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.Date
+import java.util.Calendar
 
 class Registration : AppCompatActivity() {
 
@@ -36,14 +40,37 @@ class Registration : AppCompatActivity() {
             val firstName = etFirstName.text.toString().trim()
             val lastName = etLastName.text.toString().trim()
             val birthday = etBirthday.text.toString().trim()
-            val contact = etContact.text.toString().trim()
-            val email = etEmail.text.toString().trim()
+            val rawContact = etContact.text.toString().trim()
+            val email = etEmail.text.toString().trim().lowercase(Locale.ROOT)
             val password = etPassword.text.toString()
 
-            if (firstName.isEmpty() || lastName.isEmpty() || birthday.isEmpty() ||
-                contact.isEmpty() || email.isEmpty() || password.isEmpty()
+            if (firstName.isEmpty() || lastName.isEmpty() ||
+                birthday.isEmpty() || rawContact.isEmpty() ||
+                email.isEmpty() || password.isEmpty()
             ) {
                 toast("Please fill in all fields")
+                return@setOnClickListener
+            }
+
+            if (!isValidName(firstName)) {
+                toast("Enter a valid first name")
+                return@setOnClickListener
+            }
+
+            if (!isValidName(lastName)) {
+                toast("Enter a valid last name")
+                return@setOnClickListener
+            }
+
+            if (!isValidBirthday(birthday)) {
+                toast("Enter a valid birthday (DD/MM/YYYY)")
+                return@setOnClickListener
+            }
+
+            val contact = formatContactNumber(rawContact)
+
+            if (contact == null) {
+                toast("Enter a valid Philippine mobile number")
                 return@setOnClickListener
             }
 
@@ -53,7 +80,7 @@ class Registration : AppCompatActivity() {
             }
 
             if (!PasswordRules.isValid(password)) {
-                toast("Password needs 8+ characters with upper, lower, number and symbol (!@#\$%^&*)")
+                toast("Password needs 8+ characters with uppercase, lowercase, number and symbol")
                 return@setOnClickListener
             }
 
@@ -103,6 +130,51 @@ class Registration : AppCompatActivity() {
                             toast("Registration failed: ${e.message}")
                         }
                 }
+        }
+    }
+
+    private fun isValidBirthday(birthday: String): Boolean {
+        return try {
+            val format = SimpleDateFormat("MMddyyyy", Locale.US)
+            format.isLenient = false
+
+            val date = format.parse(birthday) ?: return false
+
+            val today = Calendar.getInstance()
+            val birthDate = Calendar.getInstance().apply {
+                time = date
+            }
+
+            birthDate.before(today.apply {
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            })
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    private fun isValidName(name: String): Boolean {
+        val regex = Regex("^[\\p{L}]+([ '-][\\p{L}]+)*$")
+        return regex.matches(name)
+    }
+
+    private fun formatContactNumber(contact: String): String? {
+        val number = contact.replace(Regex("[\\s-]"), "")
+
+        return when {
+            Regex("^09\\d{9}$").matches(number) ->
+                "+63" + number.substring(1)
+
+            Regex("^\\+639\\d{9}$").matches(number) ->
+                number
+
+            Regex("^639\\d{9}$").matches(number) ->
+                "+$number"
+
+            else -> null
         }
     }
 
