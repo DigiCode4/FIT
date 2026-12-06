@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@color/black"
+    android:background="#1C2126"
     android:orientation="vertical"
     android:padding="24dp">
 
@@ -43,7 +43,7 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="8dp"
             android:layout_weight="1"
-            android:backgroundTint="#339900"
+            android:backgroundTint="#22C55E"
             android:text="Save"
             android:textAllCaps="false"
             android:textColor="#FFFFFF" />
@@ -54,7 +54,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:backgroundTint="#D32F2F"
+            android:backgroundTint="#C0394B"
             android:text="Cancel"
             android:textAllCaps="false"
             android:textColor="#FFFFFF" />
