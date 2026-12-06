@@ -21,6 +21,7 @@
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintVertical_bias="1.0" />
 
+
     <ImageView
         android:id="@+id/imageView"
         android:layout_width="0dp"
@@ -31,7 +32,7 @@
         android:background="@drawable/bg_header"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.483"
+        app:layout_constraintHorizontal_bias="0.0"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintVertical_bias="0.019" />
@@ -40,13 +41,15 @@
         android:id="@+id/textView6"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
         android:text="Counter"
         android:textColor="#FFFFFF"
         android:textSize="14sp"
         android:textStyle="bold"
         app:layout_constraintBottom_toBottomOf="@id/imageView"
+        app:layout_constraintStart_toStartOf="@+id/imageView"
         app:layout_constraintTop_toTopOf="@id/imageView"
-        tools:layout_editor_absoluteX="32dp" />
+        />
 
     <ImageView
         android:id="@+id/imgProfile"
@@ -100,82 +103,27 @@
         app:layout_constraintTop_toBottomOf="@+id/textView5"
         app:layout_constraintVertical_bias="0.08" />
 
-    <ProgressBar
-        android:id="@+id/progressSet1"
-        style="?android:attr/progressBarStyleHorizontal"
+    <!-- Sets list: rows are added from RepCount.kt (item_set.xml), scrolls when there are many sets -->
+    <ScrollView
+        android:id="@+id/scrollSets"
         android:layout_width="0dp"
-        android:layout_height="27dp"
+        android:layout_height="0dp"
         android:layout_marginStart="16dp"
+        android:layout_marginTop="16dp"
         android:layout_marginEnd="16dp"
-        android:indeterminate="false"
-        android:max="15"
-        android:progress="15"
-        android:progressDrawable="@drawable/custom_progress"
-        app:layout_constraintBottom_toBottomOf="parent"
+        android:layout_marginBottom="16dp"
+        android:fadeScrollbars="true"
+        app:layout_constraintBottom_toTopOf="@+id/bottomNav"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_bias="0.743" />
+        app:layout_constraintTop_toBottomOf="@+id/btnCompleteSet">
 
-    <ProgressBar
-        android:id="@+id/progressSet3"
-        style="?android:attr/progressBarStyleHorizontal"
-        android:layout_width="0dp"
-        android:layout_height="27dp"
-        android:layout_marginStart="16dp"
-        android:layout_marginEnd="16dp"
-        android:indeterminate="false"
-        android:max="15"
-        android:progress="0"
-        android:progressDrawable="@drawable/custom_progress"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/progressSet2"
-        app:layout_constraintVertical_bias="0.113" />
-
-    <TextView
-        android:id="@+id/tvSet3Reps"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="0/0"
-        android:textColor="#000000"
-        android:textStyle="bold"
-        app:layout_constraintBottom_toBottomOf="@+id/progressSet3"
-        app:layout_constraintEnd_toEndOf="@+id/progressSet3"
-        app:layout_constraintHorizontal_bias="0.966"
-        app:layout_constraintStart_toStartOf="@+id/progressSet3"
-        app:layout_constraintTop_toTopOf="@+id/progressSet3" />
-
-    <TextView
-        android:id="@+id/tvSet1Reps"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="15/15"
-        android:textColor="#000000"
-        android:textStyle="bold"
-        app:layout_constraintBottom_toBottomOf="@+id/progressSet1"
-        app:layout_constraintEnd_toEndOf="@+id/progressSet1"
-        app:layout_constraintHorizontal_bias="0.964"
-        app:layout_constraintStart_toStartOf="@+id/progressSet1"
-        app:layout_constraintTop_toTopOf="@+id/progressSet1" />
-
-    <ProgressBar
-        android:id="@+id/progressSet2"
-        style="?android:attr/progressBarStyleHorizontal"
-        android:layout_width="0dp"
-        android:layout_height="27dp"
-        android:layout_marginStart="16dp"
-        android:layout_marginEnd="16dp"
-        android:indeterminate="false"
-        android:max="15"
-        android:progress="15"
-        android:progressDrawable="@drawable/custom_progress"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/progressSet1"
-        app:layout_constraintVertical_bias="0.092" />
+        <LinearLayout
+            android:id="@+id/setsContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </ScrollView>
 
     <TextView
         android:id="@+id/textView5"
@@ -192,6 +140,7 @@
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintVertical_bias="0.377" />
 
+    <!-- FOOTER (matches dashboard) -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/bottomNav"
         android:layout_width="0dp"
@@ -240,66 +189,23 @@
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-    <TextView
-        android:id="@+id/tvSet1"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="1ST "
-        android:textColor="#000000"
-        android:textStyle="bold"
-        app:layout_constraintBottom_toBottomOf="@+id/progressSet1"
-        app:layout_constraintEnd_toEndOf="@+id/progressSet1"
-        app:layout_constraintHorizontal_bias="0.047"
-        app:layout_constraintStart_toStartOf="@+id/progressSet1"
-        app:layout_constraintTop_toTopOf="@+id/progressSet1" />
-
-    <TextView
-        android:id="@+id/tvSet3"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="3RD"
-        android:textColor="#000000"
-        android:textStyle="bold"
-        app:layout_constraintBottom_toBottomOf="@+id/progressSet3"
-        app:layout_constraintEnd_toEndOf="@+id/progressSet3"
-        app:layout_constraintHorizontal_bias="0.047"
-        app:layout_constraintStart_toStartOf="@+id/progressSet3"
-        app:layout_constraintTop_toTopOf="@+id/progressSet3" />
-
-    <TextView
-        android:id="@+id/tvSet2"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="2ND"
-        android:textColor="#000000"
-        android:textStyle="bold"
-        app:layout_constraintBottom_toBottomOf="@+id/progressSet2"
-        app:layout_constraintEnd_toEndOf="@+id/progressSet2"
-        app:layout_constraintHorizontal_bias="0.047"
-        app:layout_constraintStart_toStartOf="@+id/progressSet2"
-        app:layout_constraintTop_toTopOf="@+id/progressSet2" />
-
-    <TextView
-        android:id="@+id/tvSet2Reps"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="15/15"
-        android:textColor="#000000"
-        android:textStyle="bold"
-        app:layout_constraintBottom_toBottomOf="@+id/progressSet2"
-        app:layout_constraintEnd_toEndOf="@+id/progressSet2"
-        app:layout_constraintHorizontal_bias="0.964"
-        app:layout_constraintStart_toStartOf="@+id/progressSet2"
-        app:layout_constraintTop_toTopOf="@+id/progressSet2" />
-
+    <!-- Circle counter: auto-shrinks so "15 / 10" or "120 / 100" stays inside the circle -->
     <TextView
         android:id="@+id/tvRepCount"
-        android:layout_width="wrap_content"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:text="0 / 0"
+        android:layout_marginStart="20dp"
+        android:layout_marginEnd="20dp"
+        android:gravity="center"
+        android:maxLines="1"
+        android:text="0"
         android:textColor="#FFFF"
         android:textSize="60sp"
         android:textStyle="bold"
+        app:autoSizeMaxTextSize="60sp"
+        app:autoSizeMinTextSize="24sp"
+        app:autoSizeStepGranularity="2sp"
+        app:autoSizeTextType="uniform"
         app:layout_constraintBottom_toBottomOf="@id/imageView3"
         app:layout_constraintEnd_toEndOf="@id/imageView3"
         app:layout_constraintStart_toStartOf="@id/imageView3"
