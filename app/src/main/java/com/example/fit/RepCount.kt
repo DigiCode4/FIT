@@ -3,10 +3,13 @@ package com.example.fit
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
+import android.view.View
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.ProgressBar
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -24,8 +27,17 @@ class RepCount : AppCompatActivity() {
 
     private lateinit var tvRepCount: TextView
     private lateinit var tvSetLabel: TextView
-    private lateinit var bars: List<ProgressBar>
-    private lateinit var barLabels: List<TextView>
+    private lateinit var scrollSets: ScrollView
+    private lateinit var setsContainer: LinearLayout
+
+    private class SetRow(
+        val view: View,
+        val bar: ProgressBar,
+        val name: TextView,
+        val count: TextView
+    )
+
+    private val rows = mutableListOf<SetRow>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -51,22 +63,15 @@ class RepCount : AppCompatActivity() {
 
         tvRepCount = findViewById(R.id.tvRepCount)
         tvSetLabel = findViewById(R.id.textView6)
-        bars = listOf(
-            findViewById(R.id.progressSet1),
-            findViewById(R.id.progressSet2),
-            findViewById(R.id.progressSet3)
-        )
-        barLabels = listOf(
-            findViewById(R.id.tvSet1Reps),
-            findViewById(R.id.tvSet2Reps),
-            findViewById(R.id.tvSet3Reps)
-        )
-        bars.forEach { it.max = TARGET_REPS }
+        scrollSets = findViewById(R.id.scrollSets)
+        setsContainer = findViewById(R.id.setsContainer)
         render()
 
         BottomNav.setup(this, RepCount::class.java) { proceed ->
             confirmLeave(proceed)
         }
+
+
 
         findViewById<ImageView>(R.id.imgProfile).setOnClickListener {
             startActivity(Intent(this, UserProfile::class.java))
@@ -105,13 +110,10 @@ class RepCount : AppCompatActivity() {
                     ).show()
                 }
 
+            // Finish this set, then render() adds the next (grayed-out) set row
             setReps.add(repsDone)
             reps = 0
             render()
-
-            if (setNumber == TOTAL_SETS) {
-                Toast.makeText(this, "Workout complete!", Toast.LENGTH_SHORT).show()
-            }
         }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -150,26 +152,67 @@ class RepCount : AppCompatActivity() {
         finish()
     }
 
+    private fun targetFor(index: Int): Int? = if (index == 0) null else setReps[index - 1]
+
+    private fun createRow(index: Int): SetRow {
+        val view = layoutInflater.inflate(R.layout.item_set, setsContainer, false)
+        val row = SetRow(
+            view = view,
+            bar = view.findViewById(R.id.progressSet),
+            name = view.findViewById(R.id.tvSetName),
+            count = view.findViewById(R.id.tvSetReps)
+        )
+        row.name.text = ordinal(index + 1)
+        setsContainer.addView(view)
+        return row
+    }
+
     private fun render() {
-        tvRepCount.text = "$reps / $TARGET_REPS"
+        val currentTarget = targetFor(sets)
+        tvRepCount.text = if (currentTarget == null) "$reps" else "$reps / $currentTarget"
 
-        tvSetLabel.text = if (sets < TOTAL_SETS) "Set ${sets + 1} of $TOTAL_SETS" else "Extra set ${sets + 1}"
+        tvSetLabel.text = "Set ${sets + 1}"
 
-        for (i in 0 until TOTAL_SETS) {
-            val value = when {
-                i < sets -> setReps[i]
-                i == sets -> reps
-                else -> 0
-            }
-            bars[i].progress = value.coerceAtMost(TARGET_REPS)
-            barLabels[i].text = "$value/$TARGET_REPS"
+        var addedRow = false
+        while (rows.size <= sets) {
+            rows.add(createRow(rows.size))
+            addedRow = true
         }
+
+        for ((i, row) in rows.withIndex()) {
+            val value = if (i < sets) setReps[i] else reps
+            val target = targetFor(i)
+
+            if (target == null) {
+                row.bar.max = 1
+                row.bar.progress = if (value > 0) 1 else 0
+                row.count.text = "$value"
+            } else {
+                row.bar.max = target.coerceAtLeast(1)
+                row.bar.progress = value.coerceAtMost(target)
+                row.count.text = "$value/$target"
+            }
+
+            row.view.alpha = if (value == 0) 0.35f else 1f
+        }
+
+        if (addedRow) {
+            scrollSets.post { scrollSets.fullScroll(View.FOCUS_DOWN) }
+        }
+    }
+
+    private fun ordinal(n: Int): String {
+        val suffix = if (n % 100 in 11..13) "TH" else when (n % 10) {
+            1 -> "ST"
+            2 -> "ND"
+            3 -> "RD"
+            else -> "TH"
+        }
+        return "$n$suffix"
     }
 
     companion object {
         private const val TAG = "RepCount"
-        private const val TARGET_REPS = 15
-        private const val TOTAL_SETS = 3
         private const val KEY_REPS = "reps"
         private const val KEY_SET_REPS = "setReps"
         private const val KEY_SESSION = "sessionId"
