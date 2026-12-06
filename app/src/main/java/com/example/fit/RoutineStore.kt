@@ -1,10 +1,12 @@
 package com.example.fit
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.graphics.Color
 import com.google.firebase.auth.FirebaseAuth
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.UUID
 
 data class Workout(
     val name: String,
@@ -14,7 +16,11 @@ data class Workout(
     val level: String
 )
 
-class Routine(var name: String, val workouts: MutableList<Workout> = mutableListOf())
+class Routine(
+    var name: String,
+    val workouts: MutableList<Workout> = mutableListOf(),
+    val id: String = UUID.randomUUID().toString()
+)
 
 fun levelColor(level: String): Int = when (level) {
     "Beginner" -> Color.parseColor("#2196F3")
@@ -23,7 +29,13 @@ fun levelColor(level: String): Int = when (level) {
     else -> Color.WHITE
 }
 
-/** Built-in suggestions shown on the Suggested Workouts screen. */
+fun levelRank(level: String): Int = when (level) {
+    "Beginner" -> 0
+    "Amateur" -> 1
+    "Pro" -> 2
+    else -> 3
+}
+
 object WorkoutCatalog {
     val all = listOf(
         Workout("Push-Ups", "Chest", 2, "10-12", "Beginner"),
@@ -55,35 +67,84 @@ object WorkoutCatalog {
     val levels = listOf(ALL_LEVELS, "Beginner", "Amateur", "Pro")
 }
 
-/**
- * Holds the routine being edited (shared by Workout Program and Suggested Workouts).
- * Only Save writes it to the phone; Cancel goes back to the last saved version.
- */
 object RoutineStore {
+    private const val PREFS_NAME = "routine_store"
+
     private var loadedFor: String? = null
+    private var prefsRef: SharedPreferences? = null
+
     private var savedJson: String? = null
 
-    var current: Routine? = null
-        private set
+    private val routineList = mutableListOf<Routine>()
+    private var activeId: String? = null
+
+    private var suppressCloudPush = false
+
+    val routines: List<Routine>
+        get() = routineList.toList()
+
+    val current: Routine?
+        get() = routineList.firstOrNull { it.id == activeId } ?: routineList.firstOrNull()
 
     private fun uid() = FirebaseAuth.getInstance().currentUser?.uid ?: "guest"
 
     private fun prefs(context: Context) =
-        context.applicationContext.getSharedPreferences("routine_store", Context.MODE_PRIVATE)
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    private fun routinesKey(uid: String) = "routines_$uid"
+    private fun legacyKey(uid: String) = "routine_$uid"
+    private fun activeKey(uid: String) = "active_routine_$uid"
 
     fun load(context: Context) {
-        val id = uid()
-        if (loadedFor == id) return
-        loadedFor = id
-        savedJson = prefs(context).getString("routine_$id", null)
-        current = savedJson?.let { fromJson(it) }
+        loadLocal(context)
+        CloudSync.pullIfNeeded(context)
+    }
+
+    private fun loadLocal(context: Context) {
+        val owner = uid()
+        if (loadedFor == owner) return
+
+        val p = prefs(context)
+        loadedFor = owner
+        prefsRef = p
+        routineList.clear()
+        savedJson = null
+        activeId = null
+
+        var json = p.getString(routinesKey(owner), null)
+        if (json == null) {
+            val migrated = p.getString(legacyKey(owner), null)?.let { migrateLegacy(it) }
+            if (migrated != null) {
+                p.edit().putString(routinesKey(owner), migrated).apply()
+                json = migrated
+            }
+        }
+
+        savedJson = json
+        routineList.addAll(parseRoutines(json))
+        activeId = p.getString(activeKey(owner), null)
+        withoutCloudPush { normalizeActive() }
     }
 
     fun create(name: String) {
-        current = Routine(name)
+        val routine = Routine(name)
+        routineList.add(routine)
+        activeId = routine.id
+        persistActive()
     }
 
-    /** Returns false if there is no routine or the workout is already in it. */
+    fun setActive(id: String) {
+        if (routineList.none { it.id == id }) return
+        activeId = id
+        persistActive()
+    }
+
+    fun deleteRoutine(id: String): Boolean {
+        val removed = routineList.removeAll { it.id == id }
+        if (removed) normalizeActive()
+        return removed
+    }
+
     fun addWorkout(workout: Workout): Boolean {
         val routine = current ?: return false
         if (routine.workouts.any { it.name == workout.name }) return false
@@ -91,50 +152,185 @@ object RoutineStore {
         return true
     }
 
+    fun removeWorkout(name: String): Boolean {
+        val routine = current ?: return false
+        return routine.workouts.removeAll { it.name == name }
+    }
+
+    fun updateWorkout(name: String, sets: Int, reps: String): Boolean {
+        if (sets < 1) return false
+        val routine = current ?: return false
+        val index = routine.workouts.indexOfFirst { it.name == name }
+        if (index == -1) return false
+        routine.workouts[index] = routine.workouts[index].copy(sets = sets, reps = reps)
+        return true
+    }
+
     fun save(context: Context) {
-        val routine = current ?: return
-        val json = toJson(routine)
+        val owner = loadedFor ?: return
+
+        val previousIds = parseRoutines(savedJson).map { it.id }
+        val currentIds = routineList.map { it.id }.toSet()
+
+        val json = toJson(routineList)
         savedJson = json
-        prefs(context).edit().putString("routine_${uid()}", json).apply()
+        prefs(context).edit().putString(routinesKey(owner), json).apply()
+
+        CloudSync.pushRoutines(
+            owner,
+            routineList.toList(),
+            previousIds.filter { it !in currentIds },
+            activeId
+        )
     }
 
     fun cancel() {
-        current = savedJson?.let { fromJson(it) }
+        routineList.clear()
+        routineList.addAll(parseRoutines(savedJson))
+        normalizeActive()
     }
 
-    private fun toJson(routine: Routine): String {
-        val arr = JSONArray()
-        routine.workouts.forEach {
-            arr.put(
-                JSONObject()
-                    .put("name", it.name)
-                    .put("muscleGroup", it.muscleGroup)
-                    .put("sets", it.sets)
-                    .put("reps", it.reps)
-                    .put("level", it.level)
-            )
+    fun savedForCloud(): Pair<List<Routine>, String?> {
+        val owner = loadedFor ?: return Pair(emptyList(), null)
+        val saved = parseRoutines(savedJson)
+        val stored = prefsRef?.getString(activeKey(owner), null)
+        return Pair(saved, stored?.takeIf { id -> saved.any { it.id == id } })
+    }
+
+    fun applyCloud(json: String?, activeId: String?) {
+        val owner = loadedFor ?: return
+        if (owner != FirebaseAuth.getInstance().currentUser?.uid) return
+        val p = prefsRef ?: return
+
+        val cloudJson = json ?: toJson(emptyList())
+
+        val dirty = toJson(routineList) != toJson(parseRoutines(savedJson))
+
+        val edit = p.edit().putString(routinesKey(owner), cloudJson)
+        if (activeId == null) edit.remove(activeKey(owner)) else edit.putString(activeKey(owner), activeId)
+        edit.apply()
+        savedJson = cloudJson
+
+        if (!dirty) {
+            routineList.clear()
+            routineList.addAll(parseRoutines(cloudJson))
+            this.activeId = activeId
+            withoutCloudPush { normalizeActive() }
         }
-        return JSONObject().put("name", routine.name).put("workouts", arr).toString()
     }
 
-    private fun fromJson(json: String): Routine? = try {
-        val obj = JSONObject(json)
-        val routine = Routine(obj.getString("name"))
-        val arr = obj.getJSONArray("workouts")
-        for (i in 0 until arr.length()) {
-            val w = arr.getJSONObject(i)
-            routine.workouts.add(
-                Workout(
-                    w.getString("name"),
-                    w.getString("muscleGroup"),
-                    w.getInt("sets"),
-                    w.getString("reps"),
-                    w.getString("level")
+    private inline fun withoutCloudPush(block: () -> Unit) {
+        suppressCloudPush = true
+        try {
+            block()
+        } finally {
+            suppressCloudPush = false
+        }
+    }
+
+    private fun normalizeActive() {
+        if (routineList.any { it.id == activeId }) return
+        val fallback = routineList.firstOrNull()?.id
+        if (fallback != activeId) {
+            activeId = fallback
+            persistActive()
+        }
+    }
+
+    private fun persistActive() {
+        val owner = loadedFor ?: return
+        val p = prefsRef ?: return
+        val edit = p.edit()
+        val id = activeId
+        if (id == null) edit.remove(activeKey(owner)) else edit.putString(activeKey(owner), id)
+        edit.apply()
+        if (!suppressCloudPush) CloudSync.pushActive(owner, id)
+    }
+
+    private fun toJson(routines: List<Routine>): String {
+        val routineArr = JSONArray()
+        routines.forEach { r ->
+            val workoutArr = JSONArray()
+            r.workouts.forEach {
+                workoutArr.put(
+                    JSONObject()
+                        .put("name", it.name)
+                        .put("muscleGroup", it.muscleGroup)
+                        .put("sets", it.sets)
+                        .put("reps", it.reps)
+                        .put("level", it.level)
                 )
+            }
+            routineArr.put(
+                JSONObject()
+                    .put("id", r.id)
+                    .put("name", r.name)
+                    .put("workouts", workoutArr)
             )
         }
-        routine
-    } catch (e: Exception) {
-        null
+        return JSONObject().put("routines", routineArr).toString()
+    }
+
+    private fun parseRoutines(json: String?): List<Routine> {
+        if (json == null) return emptyList()
+        val arr: JSONArray? = try {
+            JSONObject(json).optJSONArray("routines")
+        } catch (e: Exception) {
+            null
+        }
+        if (arr == null) return emptyList()
+
+        val result = mutableListOf<Routine>()
+        val seenIds = mutableSetOf<String>()
+        for (i in 0 until arr.length()) {
+            val parsed = parseRoutine(arr.optJSONObject(i)) ?: continue
+            val routine = if (seenIds.contains(parsed.id)) Routine(parsed.name, parsed.workouts) else parsed
+            seenIds.add(routine.id)
+            result.add(routine)
+        }
+        return result
+    }
+
+    private fun parseRoutine(obj: JSONObject?): Routine? {
+        if (obj == null) return null
+        return try {
+            val id = obj.optString("id", "").ifBlank { UUID.randomUUID().toString() }
+            val routine = Routine(obj.getString("name"), id = id)
+            val arr = obj.optJSONArray("workouts")
+            if (arr != null) {
+                for (i in 0 until arr.length()) {
+                    val w = parseWorkout(arr.optJSONObject(i)) ?: continue
+                    if (routine.workouts.none { it.name == w.name }) routine.workouts.add(w)
+                }
+            }
+            routine
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    private fun parseWorkout(obj: JSONObject?): Workout? {
+        if (obj == null) return null
+        return try {
+            val w = Workout(
+                obj.getString("name"),
+                obj.getString("muscleGroup"),
+                obj.getInt("sets"),
+                obj.getString("reps"),
+                obj.getString("level")
+            )
+            if (w.sets < 1) null else w
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    private fun migrateLegacy(legacyJson: String): String? {
+        val routine = try {
+            parseRoutine(JSONObject(legacyJson))
+        } catch (e: Exception) {
+            null
+        }
+        return routine?.let { toJson(listOf(it)) }
     }
 }

@@ -1,0 +1,390 @@
+package com.example.fit
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import com.google.android.gms.tasks.Task
+import com.google.android.gms.tasks.Tasks
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentReference
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.QuerySnapshot
+import com.google.firebase.firestore.SetOptions
+import com.google.firebase.firestore.Source
+import com.google.firebase.firestore.WriteBatch
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.concurrent.CopyOnWriteArrayList
+
+
+object CloudSync {
+    private const val TAG = "CloudSync"
+
+    private val listeners = CopyOnWriteArrayList<() -> Unit>()
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    private var pulledFor: String? = null
+    private var inFlightFor: String? = null
+
+    fun addListener(l: () -> Unit) {
+        listeners.add(l)
+    }
+
+    fun removeListener(l: () -> Unit) {
+        listeners.remove(l)
+    }
+
+    private fun notifyChanged() {
+        onMain {
+            for (l in listeners) {
+                try {
+                    l()
+                } catch (e: Exception) {
+                    Log.w(TAG, "listener failed", e)
+                }
+            }
+        }
+    }
+
+    fun pullIfNeeded(context: Context) {
+        val appContext = context.applicationContext
+        onMain {
+            try {
+                val uid = signedInUid() ?: return@onMain
+                if (pulledFor == uid || inFlightFor == uid) return@onMain
+                inFlightFor = uid
+
+                userRef(uid).get(Source.SERVER)
+                    .addOnSuccessListener { doc -> onMain { onUserDoc(appContext, uid, doc) } }
+                    .addOnFailureListener { e ->
+                        Log.w(TAG, "user document get failed", e)
+                        onMain { release(uid) }
+                    }
+            } catch (e: Exception) {
+                Log.w(TAG, "pullIfNeeded failed", e)
+                inFlightFor = null
+            }
+        }
+    }
+
+    private fun onUserDoc(context: Context, uid: String, doc: DocumentSnapshot) {
+        try {
+            if (signedInUid() != uid) {
+                release(uid)
+                return
+            }
+
+            if (doc.getBoolean("syncInitialized") != true) {
+                val (routines, active) = RoutineStore.savedForCloud()
+                val streak = StreakStore.exportAll(context)
+                val date = ProgressStore.todayKey()
+                val checked = ProgressStore.exportToday(context)
+                pushRoutines(uid, routines, emptyList(), active, streak, date, checked)
+                pulledFor = uid
+                release(uid)
+                return
+            }
+
+            val activeId = doc.getString("activeRoutineId")
+            val date = ProgressStore.todayKey()
+            val ref = userRef(uid)
+            val routinesTask = ref.collection("routines").orderBy("order").get(Source.SERVER)
+            val streakTask = ref.collection("meta").document("streak").get(Source.SERVER)
+            val daysTask = ref.collection("days").document(date).get(Source.SERVER)
+
+            Tasks.whenAllComplete(routinesTask, streakTask, daysTask)
+                .addOnCompleteListener {
+                    onMain { onPulled(context, uid, activeId, date, routinesTask, streakTask, daysTask) }
+                }
+        } catch (e: Exception) {
+            Log.w(TAG, "onUserDoc failed", e)
+            release(uid)
+        }
+    }
+
+    private fun onPulled(
+        context: Context,
+        uid: String,
+        activeId: String?,
+        date: String,
+        routinesTask: Task<QuerySnapshot>,
+        streakTask: Task<DocumentSnapshot>,
+        daysTask: Task<DocumentSnapshot>
+    ) {
+        try {
+            if (signedInUid() != uid) {
+                release(uid)
+                return
+            }
+
+            var allOk = true
+            var applied = false
+            var streakBackfill: Map<String, List<String>> = emptyMap()
+            var checkedBackfill: Map<String, List<String>> = emptyMap()
+
+            val routinesSnap = if (routinesTask.isSuccessful) routinesTask.result else null
+            if (routinesSnap != null) {
+                try {
+                    RoutineStore.applyCloud(buildJson(routinesSnap.documents), activeId)
+                    applied = true
+                } catch (e: Exception) {
+                    Log.w(TAG, "apply routines failed", e)
+                    allOk = false
+                }
+            } else {
+                Log.w(TAG, "routines get failed", routinesTask.exception)
+                allOk = false
+            }
+
+            val streakDoc = if (streakTask.isSuccessful) streakTask.result else null
+            if (streakDoc != null) {
+                try {
+                    if (streakDoc.exists()) {
+                        StreakStore.applyCloud(context, toListMap(streakDoc.get("byDay")))
+                        applied = true
+                    } else {
+                        // The cloud never received a streak: keep the local history and upload it
+                        // instead of wiping it (accounts synced before streaks were added).
+                        streakBackfill = StreakStore.exportAll(context)
+                    }
+                } catch (e: Exception) {
+                    Log.w(TAG, "apply streak failed", e)
+                    allOk = false
+                }
+            } else {
+                Log.w(TAG, "streak get failed", streakTask.exception)
+                allOk = false
+            }
+
+            val daysDoc = if (daysTask.isSuccessful) daysTask.result else null
+            if (daysDoc != null) {
+                try {
+                    if (daysDoc.exists()) {
+                        ProgressStore.applyCloudToday(context, date, toListMap(daysDoc.get("checked")))
+                        applied = true
+                    } else {
+                        checkedBackfill = ProgressStore.exportToday(context)
+                    }
+                } catch (e: Exception) {
+                    Log.w(TAG, "apply today failed", e)
+                    allOk = false
+                }
+            } else {
+                Log.w(TAG, "today get failed", daysTask.exception)
+                allOk = false
+            }
+
+            backfill(uid, streakBackfill, date, checkedBackfill)
+
+            if (allOk) pulledFor = uid
+            release(uid) // on a partial failure pulledFor stays unset: the next load() retries
+            if (applied) notifyChanged()
+        } catch (e: Exception) {
+            Log.w(TAG, "onPulled failed", e)
+            release(uid)
+        }
+    }
+
+    private fun toListMap(raw: Any?): Map<String, List<String>> {
+        val result = LinkedHashMap<String, List<String>>()
+        val map = raw as? Map<*, *> ?: return result
+        for ((k, v) in map) {
+            val key = k as? String ?: continue
+            val list = (v as? List<*>)?.filterIsInstance<String>() ?: continue
+            if (list.isNotEmpty()) result[key] = list
+        }
+        return result
+    }
+
+    private fun buildJson(docs: List<DocumentSnapshot>): String {
+        val routineArr = JSONArray()
+        for (doc in docs) {
+            val name = doc.getString("name") ?: continue
+            val workoutArr = JSONArray()
+            val raw = doc.get("workouts") as? List<*>
+            raw?.forEach { item ->
+                val m = item as? Map<*, *> ?: return@forEach
+                val wName = m["name"] as? String ?: return@forEach
+                val group = m["muscleGroup"] as? String ?: return@forEach
+                val sets = (m["sets"] as? Number)?.toInt() ?: return@forEach
+                val reps = m["reps"] as? String ?: return@forEach
+                val level = m["level"] as? String ?: return@forEach
+                workoutArr.put(
+                    JSONObject()
+                        .put("name", wName)
+                        .put("muscleGroup", group)
+                        .put("sets", sets)
+                        .put("reps", reps)
+                        .put("level", level)
+                )
+            }
+            routineArr.put(
+                JSONObject()
+                    .put("id", doc.id)
+                    .put("name", name)
+                    .put("workouts", workoutArr)
+            )
+        }
+        return JSONObject().put("routines", routineArr).toString()
+    }
+
+    fun pushRoutines(
+        uid: String,
+        routines: List<Routine>,
+        removedIds: List<String>,
+        activeId: String?,
+        streakByDay: Map<String, List<String>> = emptyMap(),
+        checkedDate: String? = null,
+        checked: Map<String, List<String>> = emptyMap()
+    ) {
+        try {
+            if (signedInUid() != uid) return
+
+            val db = FirebaseFirestore.getInstance()
+            val userRef = db.collection("users").document(uid)
+            val routinesRef = userRef.collection("routines")
+            val batch = db.batch()
+
+            routines.forEachIndexed { index, r ->
+                if (r.id.isBlank()) return@forEachIndexed
+                batch.set(
+                    routinesRef.document(r.id),
+                    mapOf(
+                        "name" to r.name,
+                        "order" to index,
+                        "workouts" to r.workouts.map {
+                            mapOf(
+                                "name" to it.name,
+                                "muscleGroup" to it.muscleGroup,
+                                "sets" to it.sets,
+                                "reps" to it.reps,
+                                "level" to it.level
+                            )
+                        }
+                    )
+                )
+            }
+            removedIds.filter { it.isNotBlank() }.forEach { batch.delete(routinesRef.document(it)) }
+
+            batch.set(
+                userRef,
+                mapOf<String, Any>(
+                    "activeRoutineId" to (activeId ?: FieldValue.delete()),
+                    "syncInitialized" to true
+                ),
+                SetOptions.merge()
+            )
+
+            addLocalExtras(batch, userRef, streakByDay, checkedDate, checked)
+
+            batch.commit().addOnFailureListener { e -> Log.w(TAG, "pushRoutines failed", e) }
+        } catch (e: Exception) {
+            Log.w(TAG, "pushRoutines failed", e)
+        }
+    }
+
+    fun pushActive(uid: String, activeId: String?) {
+        try {
+            if (signedInUid() != uid) return
+            userRef(uid)
+                .set(
+                    mapOf<String, Any>("activeRoutineId" to (activeId ?: FieldValue.delete())),
+                    SetOptions.merge()
+                )
+                .addOnFailureListener { e -> Log.w(TAG, "pushActive failed", e) }
+        } catch (e: Exception) {
+            Log.w(TAG, "pushActive failed", e)
+        }
+    }
+
+    /** Today's checked exercises of ONE routine. An empty list deletes that routine's entry. */
+    fun pushChecked(uid: String, date: String, routineId: String, names: List<String>) {
+        try {
+            if (signedInUid() != uid || date.isBlank() || routineId.isBlank()) return
+            val value: Any = if (names.isEmpty()) FieldValue.delete() else names
+            userRef(uid).collection("days").document(date)
+                .set(
+                    mapOf<String, Any>("checked" to mapOf(routineId to value)),
+                    SetOptions.merge()
+                )
+                .addOnFailureListener { e -> Log.w(TAG, "pushChecked failed", e) }
+        } catch (e: Exception) {
+            Log.w(TAG, "pushChecked failed", e)
+        }
+    }
+    fun pushStreakDay(uid: String, date: String, ids: List<String>) {
+        try {
+            if (signedInUid() != uid || date.isBlank()) return
+            val value: Any = if (ids.isEmpty()) FieldValue.delete() else ids
+            userRef(uid).collection("meta").document("streak")
+                .set(
+                    mapOf<String, Any>("byDay" to mapOf(date to value)),
+                    SetOptions.merge()
+                )
+                .addOnFailureListener { e -> Log.w(TAG, "pushStreakDay failed", e) }
+        } catch (e: Exception) {
+            Log.w(TAG, "pushStreakDay failed", e)
+        }
+    }
+
+    private fun backfill(
+        uid: String,
+        streakByDay: Map<String, List<String>>,
+        date: String,
+        checked: Map<String, List<String>>
+    ) {
+        try {
+            if (streakByDay.isEmpty() && checked.isEmpty()) return
+            if (signedInUid() != uid) return
+            val db = FirebaseFirestore.getInstance()
+            val batch = db.batch()
+            addLocalExtras(batch, db.collection("users").document(uid), streakByDay, date, checked)
+            batch.commit().addOnFailureListener { e -> Log.w(TAG, "backfill failed", e) }
+        } catch (e: Exception) {
+            Log.w(TAG, "backfill failed", e)
+        }
+    }
+
+    private fun addLocalExtras(
+        batch: WriteBatch,
+        userRef: DocumentReference,
+        streakByDay: Map<String, List<String>>,
+        checkedDate: String?,
+        checked: Map<String, List<String>>
+    ) {
+        if (streakByDay.isNotEmpty()) {
+            batch.set(
+                userRef.collection("meta").document("streak"),
+                mapOf("byDay" to streakByDay),
+                SetOptions.merge()
+            )
+        }
+        if (!checkedDate.isNullOrBlank() && checked.isNotEmpty()) {
+            batch.set(
+                userRef.collection("days").document(checkedDate),
+                mapOf("checked" to checked),
+                SetOptions.merge()
+            )
+        }
+    }
+
+
+    private fun userRef(uid: String) = FirebaseFirestore.getInstance().collection("users").document(uid)
+
+    private fun signedInUid(): String? = try {
+        FirebaseAuth.getInstance().currentUser?.uid
+    } catch (e: Exception) {
+        null
+    }
+
+    private fun release(uid: String) {
+        if (inFlightFor == uid) inFlightFor = null
+    }
+
+    private fun onMain(block: () -> Unit) {
+        if (Looper.myLooper() == Looper.getMainLooper()) block() else mainHandler.post(block)
+    }
+}

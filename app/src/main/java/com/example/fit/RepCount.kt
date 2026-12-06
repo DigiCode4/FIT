@@ -71,8 +71,6 @@ class RepCount : AppCompatActivity() {
             confirmLeave(proceed)
         }
 
-
-
         findViewById<ImageView>(R.id.imgProfile).setOnClickListener {
             startActivity(Intent(this, UserProfile::class.java))
         }
@@ -215,5 +213,11 @@ class RepCount : AppCompatActivity() {
         private const val KEY_REPS = "reps"
         private const val KEY_SET_REPS = "setReps"
         private const val KEY_SESSION = "sessionId"
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (isFinishing) return
+        findViewById<ImageView>(R.id.imgProfile)?.let { ProfilePhoto.load(it) }
     }
 }
