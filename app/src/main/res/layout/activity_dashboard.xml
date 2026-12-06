@@ -113,16 +113,41 @@
         app:layout_constraintVertical_bias="0.814">
 
 
+        <TextView
+            android:id="@+id/tvWorkoutProgress"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="0/0 done"
+            android:textColor="#00E5FF"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <ProgressBar
+            android:id="@+id/pbWorkoutProgress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="0dp"
+            android:layout_height="10dp"
+            android:layout_marginTop="6dp"
+            android:max="100"
+            android:progress="0"
+            android:progressTint="#81E6A2"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/tvWorkoutProgress" />
+
         <ScrollView
             android:layout_width="0dp"
             android:layout_height="0dp"
+            android:layout_marginTop="8dp"
             android:layout_marginBottom="8dp"
             app:layout_constraintBottom_toTopOf="@id/daySelector"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintHorizontal_bias="0.0"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintVertical_bias="1.0">
+            app:layout_constraintTop_toBottomOf="@id/pbWorkoutProgress">
 
             <TableLayout
                 android:id="@+id/exerciseTable"
@@ -155,30 +180,6 @@
                         android:textSize="24sp"
                         android:textStyle="bold" />
                 </TableRow>
-
-
-                <TableRow
-                    android:layout_width="20dp"
-                    android:layout_height="30dp"
-                    android:gravity="center_vertical"
-                    android:paddingVertical="4dp">
-
-                    <TextView
-                        android:text="Push-ups"
-                        android:textColor="#D1D5DB" />
-
-                    <TextView
-                        android:paddingEnd="16dp"
-                        android:text="3 x 12"
-                        android:textColor="#D1D5DB" />
-
-                    <CheckBox
-                        android:id="@+id/cbExercise1"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:buttonTint="#00E5FF" />
-                </TableRow>
-
             </TableLayout>
         </ScrollView>
 
@@ -199,7 +200,7 @@
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toStartOf="@id/tvWorkoutDay"
                 app:layout_constraintTop_toTopOf="parent"
-                 />
+                />
 
             <TextView
                 android:id="@+id/tvWorkoutDay"

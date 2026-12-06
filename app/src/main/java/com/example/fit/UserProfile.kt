@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.util.Log
 import android.widget.Button
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
@@ -32,9 +33,6 @@ class UserProfile : AppCompatActivity() {
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-
-
 
         if (auth.currentUser == null) {
             goToLogin()
@@ -71,6 +69,13 @@ class UserProfile : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+
+        val current = StreakStore.currentStreak(this)
+        val best = StreakStore.bestStreak(this)
+        show(ID_STREAK, "Streaks : $current" + if (best > current) " (best $best)" else "")
+
+        findViewById<ImageView>(R.id.imgProfile)?.let { ProfilePhoto.load(it) }
+
         val uid = auth.currentUser?.uid ?: return
         loadProfile(uid)
     }
@@ -129,9 +134,16 @@ class UserProfile : AppCompatActivity() {
         private const val ID_EMAIL = "tvEmail"
         private const val ID_CONTACT = "tvContact"
         private const val ID_BIRTHDAY = "tvBirthday"
+        private const val ID_STREAK = "tvStreak"
 
         private const val ID_WEIGHT = "tvWeight"
         private const val ID_HEIGHT = "tvHeight"
         private const val ID_BMI = "tvBmi"
+    }
+
+    private fun refreshStreak() {
+        val current = StreakStore.currentStreak(this)
+        val best = StreakStore.bestStreak(this)
+        show(ID_STREAK, "Streaks : $current" + if (best > current) " (best $best)" else "")
     }
 }

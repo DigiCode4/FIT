@@ -51,9 +51,12 @@ class changeProfile : AppCompatActivity() {
                 return@setOnClickListener
             }
 
+            val encoded = PhotoCodec.toBase64(bmp)
+
             btnSave.isEnabled = false
-            FitRepo.updateProfile(mapOf("photoBase64" to PhotoCodec.toBase64(bmp)))
+            FitRepo.updateProfile(mapOf("photoBase64" to encoded))
                 .addOnSuccessListener {
+                    ProfilePhoto.set(PhotoCodec.fromBase64(encoded))
                     toast("Profile picture updated")
                     finish()
                 }

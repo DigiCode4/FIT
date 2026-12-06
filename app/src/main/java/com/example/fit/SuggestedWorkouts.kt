@@ -10,6 +10,7 @@ import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
@@ -18,12 +19,18 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.firebase.auth.FirebaseAuth
 
+data class MuscleGroupSection(val name: String, val workouts: List<Workout>)
+
 class SuggestedWorkouts : AppCompatActivity() {
 
     private lateinit var spMuscleGroup: Spinner
     private lateinit var spLevel: Spinner
     private lateinit var tvNoResults: TextView
-    private lateinit var adapter: SuggestionAdapter
+    private lateinit var tvAddingTo: TextView
+    private lateinit var groupAdapter: GroupAdapter
+
+    private var allWorkouts: List<Workout> = emptyList()
+    private var loaded = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -42,15 +49,16 @@ class SuggestedWorkouts : AppCompatActivity() {
         spMuscleGroup = findViewById(R.id.spMuscleGroup)
         spLevel = findViewById(R.id.spLevel)
         tvNoResults = findViewById(R.id.tvNoResults)
+        tvAddingTo = findViewById(R.id.tvAddingTo)
 
-        adapter = SuggestionAdapter { workout -> addToRoutine(workout) }
+        groupAdapter = GroupAdapter { workout -> addToRoutine(workout) }
         findViewById<RecyclerView>(R.id.rvMuscleGroups).apply {
             layoutManager = LinearLayoutManager(this@SuggestedWorkouts)
-            adapter = this@SuggestedWorkouts.adapter
+            adapter = groupAdapter
         }
 
-        spMuscleGroup.adapter = darkAdapter(WorkoutCatalog.muscleGroups)
-        spLevel.adapter = darkAdapter(WorkoutCatalog.levels)
+        spMuscleGroup.adapter = darkAdapter(listOf(WorkoutCatalog.ALL_GROUPS))
+        spLevel.adapter = darkAdapter(listOf(WorkoutCatalog.ALL_LEVELS))
 
         val onFilterChanged = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) = applyFilter()
@@ -63,21 +71,76 @@ class SuggestedWorkouts : AppCompatActivity() {
             startActivity(Intent(this, UserProfile::class.java))
         }
 
-        applyFilter()
+        findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
+
+        CatalogRepo.loadCatalog { list ->
+            if (isFinishing || isDestroyed) return@loadCatalog
+            allWorkouts = list
+            loaded = true
+            setSpinnerItems(
+                spMuscleGroup,
+                listOf(WorkoutCatalog.ALL_GROUPS) + CatalogRepo.groupForDisplay(list).map { it.first }
+            )
+            setSpinnerItems(
+                spLevel,
+                listOf(WorkoutCatalog.ALL_LEVELS) +
+                        list.map { it.level }.distinct().sortedWith(compareBy({ levelRank(it) }, { it }))
+            )
+            applyFilter()
+        }
 
         BottomNav.setup(this, SuggestedWorkouts::class.java)
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (::tvAddingTo.isInitialized) updateAddingTo()
+        findViewById<ImageView>(R.id.imgProfile)?.let { ProfilePhoto.load(it) }
+    }
+
+    private fun updateAddingTo() {
+        val name = RoutineStore.current?.name
+        tvAddingTo.text =
+            if (name != null) "Adding to: $name"
+            else "No routine yet - create one in Workout Program"
+    }
+
+    private val cloudListener: () -> Unit = {
+        if (!isFinishing && ::tvAddingTo.isInitialized) updateAddingTo()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        CloudSync.addListener(cloudListener)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        CloudSync.removeListener(cloudListener)
+    }
+
+    private fun setSpinnerItems(spinner: Spinner, items: List<String>) {
+        val previous = spinner.selectedItem as? String
+        spinner.adapter = darkAdapter(items)
+        val index = items.indexOf(previous)
+        if (index >= 0) spinner.setSelection(index)
+    }
+
     private fun applyFilter() {
+        if (!loaded) return
+
         val group = spMuscleGroup.selectedItem as? String ?: WorkoutCatalog.ALL_GROUPS
         val level = spLevel.selectedItem as? String ?: WorkoutCatalog.ALL_LEVELS
 
-        val filtered = WorkoutCatalog.all.filter {
+        val filtered = allWorkouts.filter {
             (group == WorkoutCatalog.ALL_GROUPS || it.muscleGroup == group) &&
-                (level == WorkoutCatalog.ALL_LEVELS || it.level == level)
+                    (level == WorkoutCatalog.ALL_LEVELS || it.level == level)
         }
-        adapter.submit(filtered)
-        tvNoResults.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
+        val sections = CatalogRepo.groupForDisplay(filtered)
+            .map { (name, workouts) -> MuscleGroupSection(name, workouts) }
+
+        groupAdapter.submit(sections)
+        tvNoResults.visibility = if (sections.isEmpty()) View.VISIBLE else View.GONE
     }
 
     private fun addToRoutine(workout: Workout) {
@@ -92,7 +155,6 @@ class SuggestedWorkouts : AppCompatActivity() {
         }
     }
 
-    /** White text on the dark screen, dark dropdown list. */
     private fun darkAdapter(items: List<String>): ArrayAdapter<String> =
         object : ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, items) {
             init {
@@ -112,56 +174,99 @@ class SuggestedWorkouts : AppCompatActivity() {
                 }
         }
 
-    private class SuggestionAdapter(
+    private class GroupAdapter(
         private val onAdd: (Workout) -> Unit
-    ) : RecyclerView.Adapter<SuggestionAdapter.VH>() {
+    ) : RecyclerView.Adapter<GroupAdapter.VH>() {
 
-        private var items: List<Workout> = emptyList()
-        private val expanded = mutableSetOf<String>()
+        private var items: List<MuscleGroupSection> = emptyList()
 
-        fun submit(list: List<Workout>) {
+        private val expandedGroups = mutableSetOf<String>()
+        private val expandedDetails = mutableSetOf<String>()
+
+        fun submit(list: List<MuscleGroupSection>) {
             items = list
             notifyDataSetChanged()
         }
 
         class VH(view: View) : RecyclerView.ViewHolder(view) {
-            val name: TextView = view.findViewById(R.id.tvWorkoutName)
-            val toggle: Button = view.findViewById(R.id.btnToggle)
-            val details: View = view.findViewById(R.id.layoutDetails)
-            val sets: TextView = view.findViewById(R.id.tvSets)
-            val reps: TextView = view.findViewById(R.id.tvReps)
-            val muscle: TextView = view.findViewById(R.id.tvMuscleGroup)
-            val level: TextView = view.findViewById(R.id.tvLevel)
-            val add: Button = view.findViewById(R.id.btnAddWorkout)
+            val name: TextView = view.findViewById(R.id.txtMuscleGroup)
+            val count: TextView = view.findViewById(R.id.txtExerciseCount)
+            val toggle: Button = view.findViewById(R.id.btnShowList)
+            val container: LinearLayout = view.findViewById(R.id.exerciseContainer)
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH =
-            VH(LayoutInflater.from(parent.context).inflate(R.layout.item_suggested_workout, parent, false))
+            VH(LayoutInflater.from(parent.context).inflate(R.layout.item_muscle_group, parent, false))
 
         override fun getItemCount() = items.size
 
         override fun onBindViewHolder(holder: VH, position: Int) {
-            val w = items[position]
-            val open = w.name in expanded
+            val section = items[position]
+            val n = section.workouts.size
 
-            holder.name.text = w.name
-            holder.muscle.text = w.muscleGroup
-            holder.level.text = w.level
-            holder.level.setTextColor(levelColor(w.level))
-            holder.sets.text = w.sets.toString()
-            holder.reps.text = w.reps
-
-            holder.details.visibility = if (open) View.VISIBLE else View.GONE
-            holder.toggle.text = if (open) "Hide" else "Show"
+            holder.name.text = section.name
+            holder.count.text = if (n == 1) "1 Exercise" else "$n Exercises"
+            bindExpansion(holder, section)
 
             holder.toggle.setOnClickListener {
                 val pos = holder.adapterPosition
                 if (pos == RecyclerView.NO_POSITION) return@setOnClickListener
-                val key = items[pos].name
-                if (!expanded.remove(key)) expanded.add(key)
-                notifyItemChanged(pos)
+                val current = items[pos]
+                if (!expandedGroups.remove(current.name)) expandedGroups.add(current.name)
+                bindExpansion(holder, current)
             }
-            holder.add.setOnClickListener { onAdd(w) }
+        }
+
+        private fun bindExpansion(holder: VH, section: MuscleGroupSection) {
+            val open = section.name in expandedGroups
+            holder.toggle.text = if (open) "Hide List" else "Show List"
+            holder.container.removeAllViews()
+
+            if (open) {
+                val inflater = LayoutInflater.from(holder.container.context)
+                section.workouts.forEach { workout ->
+                    val card = inflater.inflate(R.layout.item_suggested_workout, holder.container, false)
+                    bindExercise(card, workout)
+                    holder.container.addView(card)
+                }
+                holder.container.visibility = View.VISIBLE
+            } else {
+                holder.container.visibility = View.GONE
+            }
+        }
+
+        private fun bindExercise(card: View, w: Workout) {
+            val name: TextView = card.findViewById(R.id.tvWorkoutName)
+            val toggle: Button = card.findViewById(R.id.btnToggle)
+            val details: View = card.findViewById(R.id.layoutDetails)
+            val sets: TextView = card.findViewById(R.id.tvSets)
+            val reps: TextView = card.findViewById(R.id.tvReps)
+            val muscle: TextView = card.findViewById(R.id.tvMuscleGroup)
+            val level: TextView = card.findViewById(R.id.tvLevel)
+            val add: Button = card.findViewById(R.id.btnAddWorkout)
+
+            name.text = w.name
+            muscle.text = w.muscleGroup
+            level.text = w.level
+            level.setTextColor(levelColor(w.level))
+            sets.text = w.sets.toString()
+            reps.text = w.reps
+
+            val open = w.name in expandedDetails
+            details.visibility = if (open) View.VISIBLE else View.GONE
+            toggle.text = if (open) "Hide" else "Show"
+
+            toggle.setOnClickListener {
+                val nowOpen = if (expandedDetails.remove(w.name)) {
+                    false
+                } else {
+                    expandedDetails.add(w.name)
+                    true
+                }
+                details.visibility = if (nowOpen) View.VISIBLE else View.GONE
+                toggle.text = if (nowOpen) "Hide" else "Show"
+            }
+            add.setOnClickListener { onAdd(w) }
         }
     }
 }

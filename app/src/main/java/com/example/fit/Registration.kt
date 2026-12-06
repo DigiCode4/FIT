@@ -2,6 +2,9 @@ package com.example.fit
 
 import android.content.Intent
 import android.os.Bundle
+import android.text.Editable
+import android.text.Selection
+import android.text.TextWatcher
 import android.util.Log
 import android.util.Patterns
 import android.widget.Button
@@ -14,10 +17,7 @@ import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.firestore.FirebaseFirestore
-import java.text.SimpleDateFormat
 import java.util.Locale
-import java.util.Date
-import java.util.Calendar
 
 class Registration : AppCompatActivity() {
 
@@ -36,6 +36,8 @@ class Registration : AppCompatActivity() {
         val etContact = findViewById<EditText>(R.id.etContact)
         val btnRegister = findViewById<Button>(R.id.btnReg)
 
+        attachBirthdayFormatter(etBirthday)
+
         btnRegister.setOnClickListener {
             val firstName = etFirstName.text.toString().trim()
             val lastName = etLastName.text.toString().trim()
@@ -52,22 +54,24 @@ class Registration : AppCompatActivity() {
                 return@setOnClickListener
             }
 
-            if (!isValidName(firstName)) {
+            if (!ProfileValidation.isValidName(firstName)) {
                 toast("Enter a valid first name")
                 return@setOnClickListener
             }
 
-            if (!isValidName(lastName)) {
+            if (!ProfileValidation.isValidName(lastName)) {
                 toast("Enter a valid last name")
                 return@setOnClickListener
             }
 
-            if (!isValidBirthday(birthday)) {
-                toast("Enter a valid birthday (DD/MM/YYYY)")
+            val birthdayError = ProfileValidation.birthdayError(birthday)
+            val normalizedBirthday = ProfileValidation.normalizeBirthday(birthday)
+            if (birthdayError != null || normalizedBirthday == null) {
+                toast(birthdayError ?: "Enter a valid birthday (MM/DD/YYYY)")
                 return@setOnClickListener
             }
 
-            val contact = formatContactNumber(rawContact)
+            val contact = ProfileValidation.formatContactNumber(rawContact)
 
             if (contact == null) {
                 toast("Enter a valid Philippine mobile number")
@@ -105,7 +109,7 @@ class Registration : AppCompatActivity() {
                     val userData = hashMapOf(
                         "firstName" to firstName,
                         "lastName" to lastName,
-                        "birthday" to birthday,
+                        "birthday" to normalizedBirthday,
                         "contact" to contact,
                         "email" to email
                     )
@@ -125,7 +129,7 @@ class Registration : AppCompatActivity() {
                         }
                         .addOnFailureListener { e ->
                             Log.w(TAG, "profile save failed", e)
-                            user.delete() // roll back so the person can retry with the same email
+                            user.delete()
                             btnRegister.isEnabled = true
                             toast("Registration failed: ${e.message}")
                         }
@@ -133,49 +137,63 @@ class Registration : AppCompatActivity() {
         }
     }
 
-    private fun isValidBirthday(birthday: String): Boolean {
-        return try {
-            val format = SimpleDateFormat("MMddyyyy", Locale.US)
-            format.isLenient = false
+    private fun attachBirthdayFormatter(et: EditText) {
+        et.addTextChangedListener(object : TextWatcher {
+            private var busy = false
+            private var deleting = false
+            private var digitToRemove = -1
 
-            val date = format.parse(birthday) ?: return false
-
-            val today = Calendar.getInstance()
-            val birthDate = Calendar.getInstance().apply {
-                time = date
+            override fun beforeTextChanged(s: CharSequence, start: Int, count: Int, after: Int) {
+                if (busy) return
+                deleting = after < count
+                digitToRemove = -1
+                if (count == 1 && after == 0 && start < s.length && s[start] == '/') {
+                    digitToRemove = s.subSequence(0, start).count { it.isDigit() } - 1
+                }
             }
 
-            birthDate.before(today.apply {
-                set(Calendar.HOUR_OF_DAY, 0)
-                set(Calendar.MINUTE, 0)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-            })
-        } catch (e: Exception) {
-            false
-        }
-    }
+            override fun onTextChanged(s: CharSequence, start: Int, before: Int, count: Int) {}
 
-    private fun isValidName(name: String): Boolean {
-        val regex = Regex("^[\\p{L}]+([ '-][\\p{L}]+)*$")
-        return regex.matches(name)
-    }
+            override fun afterTextChanged(s: Editable) {
+                if (busy) return
+                busy = true
+                try {
+                    val text = s.toString()
+                    val cursor = Selection.getSelectionStart(s).coerceIn(0, text.length)
+                    var digitsBeforeCursor = text.substring(0, cursor).count { it.isDigit() }
 
-    private fun formatContactNumber(contact: String): String? {
-        val number = contact.replace(Regex("[\\s-]"), "")
+                    val digits = StringBuilder(text.filter { it.isDigit() })
+                    if (digitToRemove in 0 until digits.length) {
+                        digits.deleteCharAt(digitToRemove)
+                        if (digitToRemove < digitsBeforeCursor) digitsBeforeCursor--
+                    }
+                    digitToRemove = -1
+                    if (digits.length > 8) digits.setLength(8)
+                    digitsBeforeCursor = digitsBeforeCursor.coerceIn(0, digits.length)
 
-        return when {
-            Regex("^09\\d{9}$").matches(number) ->
-                "+63" + number.substring(1)
+                    val formatted = StringBuilder()
+                    for (i in digits.indices) {
+                        if (i == 2 || i == 4) formatted.append('/')
+                        formatted.append(digits[i])
+                    }
+                    if (!deleting && (digits.length == 2 || digits.length == 4)) formatted.append('/')
 
-            Regex("^\\+639\\d{9}$").matches(number) ->
-                number
+                    val result = formatted.toString()
+                    if (result != text) s.replace(0, s.length, result)
 
-            Regex("^639\\d{9}$").matches(number) ->
-                "+$number"
-
-            else -> null
-        }
+                    var pos = 0
+                    var seen = 0
+                    while (pos < result.length && seen < digitsBeforeCursor) {
+                        if (result[pos].isDigit()) seen++
+                        pos++
+                    }
+                    if (!deleting && pos < result.length && result[pos] == '/') pos++
+                    Selection.setSelection(s, pos.coerceIn(0, result.length))
+                } finally {
+                    busy = false
+                }
+            }
+        })
     }
 
     private fun registerErrorMessage(e: Exception?): String = when (e) {
