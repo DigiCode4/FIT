@@ -110,7 +110,6 @@ class RepCount : AppCompatActivity() {
                     ).show()
                 }
 
-            // Finish this set, then render() adds the next (grayed-out) set row
             setReps.add(repsDone)
             reps = 0
             render()
