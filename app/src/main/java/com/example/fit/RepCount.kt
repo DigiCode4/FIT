@@ -68,11 +68,6 @@ class RepCount : AppCompatActivity() {
             confirmLeave(proceed)
         }
 
-        findViewById<ImageView>(R.id.tvMenu).setOnClickListener {
-            onBackPressedDispatcher.onBackPressed()
-        }
-
-
         findViewById<ImageView>(R.id.imgProfile).setOnClickListener {
             startActivity(Intent(this, UserProfile::class.java))
         }

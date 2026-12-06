@@ -17,6 +17,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.Date
+import java.util.Calendar
 
 class Registration : AppCompatActivity() {
 
@@ -132,23 +133,32 @@ class Registration : AppCompatActivity() {
         }
     }
 
-    private fun isValidName(name: String): Boolean {
-        val regex = Regex("^[\\p{L}]+([ '-][\\p{L}]+)*$")
-        return regex.matches(name)
-    }
-
     private fun isValidBirthday(birthday: String): Boolean {
         return try {
-            val format = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+            val format = SimpleDateFormat("MMddyyyy", Locale.US)
             format.isLenient = false
 
             val date = format.parse(birthday) ?: return false
 
-            // Birthday must be in the past
-            date.before(Date())
+            val today = Calendar.getInstance()
+            val birthDate = Calendar.getInstance().apply {
+                time = date
+            }
+
+            birthDate.before(today.apply {
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            })
         } catch (e: Exception) {
             false
         }
+    }
+
+    private fun isValidName(name: String): Boolean {
+        val regex = Regex("^[\\p{L}]+([ '-][\\p{L}]+)*$")
+        return regex.matches(name)
     }
 
     private fun formatContactNumber(contact: String): String? {

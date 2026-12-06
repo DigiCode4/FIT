@@ -25,8 +25,6 @@ class SuggestedWorkouts : AppCompatActivity() {
 
         findViewById<RecyclerView>(R.id.rvMuscleGroups).layoutManager = LinearLayoutManager(this)
 
-        findViewById<ImageView>(R.id.tvMenu).setOnClickListener { finish() }
-
         findViewById<ImageView>(R.id.imgProfile).setOnClickListener {
             startActivity(Intent(this, UserProfile::class.java))
         }
