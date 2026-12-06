@@ -25,7 +25,7 @@
             android:src="@android:drawable/ic_media_previous"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
-            app:tint="#2DE2E6" />
+            />
 
         <ImageButton
             android:id="@+id/btnSettings"
@@ -91,7 +91,7 @@
         android:paddingTop="4dp"
         android:paddingBottom="4dp"
         android:text="STATUS"
-        android:textColor="#FFFFFF"
+        android:textColor="#00E5E5"
         android:textSize="22sp"
         android:textStyle="bold"
         app:layout_constraintEnd_toEndOf="parent"
@@ -132,7 +132,8 @@
                     android:layout_width="22dp"
                     android:layout_height="22dp"
                     android:contentDescription="Streak"
-                    android:src="@drawable/fire" />
+                    app:srcCompat="@drawable/fire"
+                    app:tint="#00E5FF" />
 
                 <TextView
                     android:id="@+id/tvStreak"
@@ -140,7 +141,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
                     android:text="Streaks : 30"
-                    android:textColor="#FFFFFF"
+                    android:textColor="#00E5E5"
                     android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -151,7 +152,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Collection"
-                android:textColor="#FFFFFF"
+                android:textColor="#00E5E5"
                 android:textSize="25sp"
                 android:textStyle="bold"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -165,7 +166,7 @@
                 android:layout_marginStart="20dp"
                 android:layout_marginTop="20dp"
                 android:layout_marginEnd="20dp"
-                android:background="#D0D0D0"
+                android:background="#171717"
                 android:orientation="vertical"
                 android:padding="1dp"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -175,7 +176,7 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="#1D2227"
+                    android:background="#171717"
                     android:orientation="horizontal"
                     android:padding="6dp">
 
@@ -185,7 +186,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="2"
                         android:text="ACHIEVEMENTS"
-                        android:textColor="#FFFFFF"
+                        android:textColor="#00E5E5"
                         android:textSize="12sp"
                         android:textStyle="bold" />
 
@@ -342,7 +343,7 @@
                 android:layout_marginStart="20dp"
                 android:layout_marginTop="32dp"
                 android:text="Workouts"
-                android:textColor="#FFFFFF"
+                android:textColor="#00E5E5"
                 android:textSize="18sp"
                 android:textStyle="bold"
                 app:layout_constraintStart_toStartOf="parent"
@@ -377,7 +378,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:text="No Workouts"
-                    android:textColor="#999999"
+                    android:textColor="#FFFF"
                     android:textSize="14sp"
                     android:textStyle="bold"
                     app:layout_constraintBottom_toBottomOf="parent"
@@ -419,7 +420,7 @@
                 android:backgroundTint="#171717"
                 android:text="Add Measurement"
                 android:textAllCaps="false"
-                android:textColor="#FFFFFF"
+                android:textColor="#00E5E5"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 app:layout_constraintStart_toStartOf="parent"
@@ -500,7 +501,7 @@
                 android:id="@+id/btnLogout"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:backgroundTint="#0616F8"
+                android:backgroundTint="#E05260"
                 android:text="Logout"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
