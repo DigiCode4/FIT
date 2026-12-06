@@ -68,7 +68,7 @@
         android:layout_width="145dp"
         android:layout_height="wrap_content"
         android:background="@drawable/bg_email_field"
-        android:hint="Birthday"
+        android:hint="MM/DD/YYYY"
         android:inputType="date"
         android:padding="12dp"
         android:textColor="@color/white"

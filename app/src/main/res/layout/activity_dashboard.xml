@@ -23,17 +23,6 @@
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintVertical_bias="0.019" />
 
-    <ImageButton
-        android:id="@+id/btnMenu"
-        android:layout_width="32dp"
-        android:layout_height="31dp"
-        android:layout_marginStart="12dp"
-        android:background="@drawable/menu"
-        android:contentDescription="Menu"
-        app:layout_constraintBottom_toBottomOf="@id/ivHeader"
-        app:layout_constraintStart_toStartOf="@id/ivHeader"
-        app:layout_constraintTop_toTopOf="@id/ivHeader" />
-
 
     <Button
         android:id="@+id/btnHome"
@@ -53,7 +42,7 @@
         android:textStyle="bold"
         app:layout_constraintBottom_toBottomOf="@+id/ivHeader"
         app:layout_constraintEnd_toStartOf="@+id/btnProfile"
-        app:layout_constraintHorizontal_bias="0.200"
+        app:layout_constraintHorizontal_bias="0.058"
         app:layout_constraintStart_toStartOf="@+id/ivHeader"
         app:layout_constraintTop_toTopOf="@+id/ivHeader"
         />
