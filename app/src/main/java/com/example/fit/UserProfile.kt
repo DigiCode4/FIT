@@ -1,20 +1,28 @@
 package com.example.fit
 
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
 import android.os.Bundle
 import android.util.Log
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.ImageButton
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import java.util.Locale
 
 class UserProfile : AppCompatActivity() {
 
@@ -41,6 +49,7 @@ class UserProfile : AppCompatActivity() {
 
         enableEdgeToEdge()
         setContentView(R.layout.activity_user_profile)
+        RoutineStore.load(this)
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(android.R.id.content)) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
@@ -65,6 +74,7 @@ class UserProfile : AppCompatActivity() {
         show(ID_WEIGHT, "Weight: —")
         show(ID_HEIGHT, "Height: —")
         show(ID_BMI, "BMI: —")
+        show(ID_AGE, "Age: —")
     }
 
     override fun onResume() {
@@ -75,6 +85,9 @@ class UserProfile : AppCompatActivity() {
         show(ID_STREAK, "Streaks : $current" + if (best > current) " (best $best)" else "")
 
         findViewById<ImageView>(R.id.imgProfile)?.let { ProfilePhoto.load(it) }
+
+        renderWorkouts()
+        loadAchievements()
 
         val uid = auth.currentUser?.uid ?: return
         loadProfile(uid)
@@ -100,9 +113,12 @@ class UserProfile : AppCompatActivity() {
                 val w = doc.getDouble("weight")
                 val h = doc.getDouble("height")
                 val b = doc.getDouble("bmi")
-                show(ID_WEIGHT, if (w != null) "Weight: ${"%.1f".format(w)} kg" else "Weight: —")
-                show(ID_HEIGHT, if (h != null) "Height: ${"%.1f".format(h)} cm" else "Height: —")
-                show(ID_BMI, if (b != null) "BMI: ${"%.1f".format(b)}" else "BMI: —")
+                show(ID_WEIGHT, if (w != null) "Weight: ${fmt2(w)} kg" else "Weight: —")
+                show(ID_HEIGHT, if (h != null) "Height: ${fmt2(h)} cm" else "Height: —")
+                show(ID_BMI, if (b != null) "BMI: ${fmt2(b)}" else "BMI: —")
+
+                val age = ProfileValidation.ageFromBirthday(doc.getString("birthday").orEmpty())
+                show(ID_AGE, if (age != null) "Age: $age" else "Age: —")
             }
             .addOnFailureListener { e ->
                 Log.w(TAG, "loadProfile failed", e)
@@ -127,6 +143,124 @@ class UserProfile : AppCompatActivity() {
         finish()
     }
 
+    // ---------- helpers ----------
+
+    private var achSeq = 0
+    private var routineRows: LinearLayout? = null
+
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    // Same limit as the input filter: always 2 decimals, capped at 999.99 (older larger values are capped)
+    private fun fmt2(v: Double) = String.format(Locale.US, "%.2f", v.coerceIn(0.0, 999.99))
+
+    private fun label(text: String, sp: Float, color: String, bold: Boolean = false, topDp: Int = 0) =
+        TextView(this).apply {
+            this.text = text
+            textSize = sp
+            setTextColor(Color.parseColor(color))
+            if (bold) setTypeface(null, Typeface.BOLD)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(topDp) }
+        }
+
+    // ---------- Achievements ----------
+
+    private fun cell(value: String, weight: Float, g: Int) = TextView(this).apply {
+        layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weight)
+        text = value
+        gravity = g
+        textSize = 14f
+        setTextColor(Color.WHITE)
+    }
+
+    private fun achievementRow(name: String, maxSet: String, maxRep: String) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        setPadding(dp(6), dp(6), dp(6), dp(6))
+        addView(cell(name, 2f, Gravity.START))
+        addView(cell(maxSet, 1f, Gravity.CENTER))
+        addView(cell(maxRep, 1f, Gravity.CENTER))
+    }
+
+    private fun loadAchievements() {
+        val seq = ++achSeq
+        FitRepo.recentSets()
+            .addOnSuccessListener { snap ->
+                if (seq != achSeq) return@addOnSuccessListener
+                val stats = snap.documents.mapNotNull { d ->
+                    val session = d.get("sessionId")?.toString() ?: return@mapNotNull null
+                    val reps = d.getLong("reps")?.toInt() ?: return@mapNotNull null
+                    session to reps
+                }
+                renderAchievements(stats)
+            }
+            .addOnFailureListener { e ->
+                if (seq != achSeq) return@addOnFailureListener
+                Log.w(TAG, "recentSets failed", e)
+                renderAchievements(emptyList())
+            }
+    }
+
+    private fun renderAchievements(stats: List<Pair<String, Int>>) { // (sessionId, reps)
+        val box = findViewById<LinearLayout>(R.id.llAchievementRows) ?: return
+        box.removeAllViews()
+
+        if (stats.isNotEmpty()) {
+            val maxSet = stats.groupingBy { it.first }.eachCount().values.maxOrNull() ?: 0
+            val maxRep = stats.maxOf { it.second }
+            box.addView(achievementRow("All Workouts", maxSet.toString(), maxRep.toString()))
+        }
+        val best = StreakStore.bestStreak(this)
+        if (best > 0) box.addView(achievementRow("Best Streak: $best", "—", "—"))
+
+        if (box.childCount == 0) {
+            box.addView(label("No achievements yet", 14f, "#8A8F94").apply {
+                setPadding(dp(6), dp(6), dp(6), dp(6))
+            })
+        }
+    }
+
+    // ---------- Workouts ----------
+
+    private fun renderWorkouts() {
+        val card = findViewById<ConstraintLayout>(R.id.workoutEmptyCard) ?: return
+        routineRows?.let { card.removeView(it) }
+        routineRows = null
+
+        val routines = RoutineStore.routines
+        val empty = routines.isEmpty()
+        val vis = if (empty) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.imgWorkout)?.visibility = vis
+        findViewById<View>(R.id.tvNoWorkouts)?.visibility = vis
+
+        (card.layoutParams as? ConstraintLayout.LayoutParams)?.let {
+            it.matchConstraintPercentWidth = if (empty) 0.64f else 0.9f
+            card.layoutParams = it
+        }
+        if (empty) return
+
+        val activeId = RoutineStore.current?.id
+        val rows = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            layoutParams = ConstraintLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topToTop = ConstraintLayout.LayoutParams.PARENT_ID
+                startToStart = ConstraintLayout.LayoutParams.PARENT_ID
+                endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
+            }
+        }
+        routines.forEachIndexed { i, r ->
+            val title = r.name + if (r.id == activeId) "  (active)" else ""
+            rows.addView(label(title, 14f, "#00E5E5", bold = true, topDp = if (i == 0) 0 else 10))
+            if (r.workouts.isEmpty()) rows.addView(label("No workouts yet", 12f, "#8A8F94", topDp = 2))
+            r.workouts.forEach { w ->
+                rows.addView(label("${w.name}  ${w.sets} x ${w.reps}", 12f, "#FFFFFF", topDp = 2))
+            }
+        }
+        card.addView(rows)
+        routineRows = rows
+    }
+
     companion object {
         private const val TAG = "UserProfile"
 
@@ -139,6 +273,7 @@ class UserProfile : AppCompatActivity() {
         private const val ID_WEIGHT = "tvWeight"
         private const val ID_HEIGHT = "tvHeight"
         private const val ID_BMI = "tvBmi"
+        private const val ID_AGE = "tvAge"
     }
 
     private fun refreshStreak() {

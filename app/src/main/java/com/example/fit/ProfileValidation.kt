@@ -85,6 +85,20 @@ object ProfileValidation {
         null
     }
 
+    // Age as of today from a MM/dd/yyyy birthday; null if unparseable or in the future.
+    fun ageFromBirthday(text: String): Int? = try {
+        val date = parseBirthday(text.trim())
+        if (date == null) {
+            null
+        } else {
+            val birth = Calendar.getInstance().apply { time = date }
+            val today = startOfToday()
+            if (birth.after(today)) null else ageOn(birth, today)
+        }
+    } catch (e: Exception) {
+        null
+    }
+
     private fun startOfToday(): Calendar = Calendar.getInstance().apply {
         set(Calendar.HOUR_OF_DAY, 0)
         set(Calendar.MINUTE, 0)
