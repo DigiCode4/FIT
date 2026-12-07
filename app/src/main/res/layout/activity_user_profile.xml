@@ -16,13 +16,14 @@
 
         <ImageButton
             android:id="@+id/btnBack"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="15dp"
+            android:layout_height="25dp"
             android:layout_marginStart="16dp"
             android:layout_marginTop="16dp"
-            android:background="@android:color/transparent"
+            android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Back"
-            android:src="@android:drawable/ic_media_previous"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_arrow_back"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
             />
@@ -151,10 +152,6 @@
                 android:id="@+id/tvCollection"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Collection"
-                android:textColor="#00E5E5"
-                android:textSize="25sp"
-                android:textStyle="bold"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
@@ -164,12 +161,13 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="20dp"
-                android:layout_marginTop="20dp"
+                android:layout_marginTop="32dp"
                 android:layout_marginEnd="20dp"
                 android:background="#171717"
                 android:orientation="vertical"
                 android:padding="1dp"
                 app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintHorizontal_bias="0.0"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/tvCollection">
 
@@ -227,29 +225,16 @@
                 </androidx.core.widget.NestedScrollView>
             </LinearLayout>
 
-            <TextView
-                android:id="@+id/tvWorkouts"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="20dp"
-                android:layout_marginTop="32dp"
-                android:text="Workouts"
-                android:textColor="#00E5E5"
-                android:textSize="18sp"
-                android:textStyle="bold"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/tableAchievements" />
-
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/workoutEmptyCard"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:minHeight="118dp"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="56dp"
                 android:background="#171717"
+                android:minHeight="118dp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/tvWorkouts"
+                app:layout_constraintTop_toBottomOf="@+id/tableAchievements"
                 app:layout_constraintWidth_percent="0.64">
 
                 <ImageView
@@ -272,7 +257,6 @@
                     android:text="No Workouts"
                     android:textColor="#FFFF"
                     android:textSize="14sp"
-                    android:textStyle="bold"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
@@ -409,10 +393,10 @@
                 android:padding="12dp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintHorizontal_bias="0"
+                app:layout_constraintHorizontal_bias="0.445"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/workoutShadow2"
-                app:layout_constraintVertical_bias="0"
+                app:layout_constraintVertical_bias="0.094"
                 app:layout_constraintWidth_percent="0.6">
 
                 <androidx.constraintlayout.widget.Guideline
@@ -431,7 +415,6 @@
                     android:text="Weight:"
                     android:textColor="#FFFFFF"
                     android:textSize="14sp"
-                    android:textStyle="bold"
                     app:autoSizeMaxTextSize="14sp"
                     app:autoSizeMinTextSize="9sp"
                     app:autoSizeStepGranularity="1sp"
@@ -448,7 +431,6 @@
                     android:text="BMI:"
                     android:textColor="#FFFFFF"
                     android:textSize="14sp"
-                    android:textStyle="bold"
                     app:autoSizeMaxTextSize="14sp"
                     app:autoSizeMinTextSize="9sp"
                     app:autoSizeStepGranularity="1sp"
@@ -467,7 +449,6 @@
                     android:text="Height:"
                     android:textColor="#FFFFFF"
                     android:textSize="14sp"
-                    android:textStyle="bold"
                     app:autoSizeMaxTextSize="14sp"
                     app:autoSizeMinTextSize="9sp"
                     app:autoSizeStepGranularity="1sp"
@@ -484,7 +465,6 @@
                     android:text="Age:"
                     android:textColor="#FFFFFF"
                     android:textSize="14sp"
-                    android:textStyle="bold"
                     app:autoSizeMaxTextSize="14sp"
                     app:autoSizeMinTextSize="9sp"
                     app:autoSizeStepGranularity="1sp"

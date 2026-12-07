@@ -121,7 +121,7 @@
         android:layout_width="0dp"
         android:layout_height="55dp"
         android:layout_marginTop="25dp"
-        android:backgroundTint="#00E5E5"
+        android:backgroundTint="#00E5FF"
         android:text="Sign In"
         android:textColor="#1C2126"
         android:textSize="16sp"
