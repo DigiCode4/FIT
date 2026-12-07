@@ -6,6 +6,7 @@ import android.util.Log
 import android.util.Patterns
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageButton
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.FirebaseNetworkException
@@ -32,6 +33,8 @@ class MainActivity : AppCompatActivity() {
         val etPassword = findViewById<EditText>(R.id.etPassword)
         val btnLogin = findViewById<Button>(R.id.btnLogin)
         val btnReg = findViewById<Button>(R.id.btnReg)
+
+        PasswordToggle.attach(etPassword, findViewById<ImageButton>(R.id.btnTogglePassword))
 
         btnLogin.setOnClickListener {
             val email = etEmail.text.toString().trim()
