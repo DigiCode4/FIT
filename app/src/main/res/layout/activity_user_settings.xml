@@ -14,16 +14,16 @@
 
         <ImageButton
             android:id="@+id/btnBack"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="15dp"
+            android:layout_height="25dp"
             android:layout_marginStart="16dp"
             android:layout_marginTop="16dp"
-            android:background="@android:color/transparent"
+            android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Back"
-            android:src="@android:drawable/ic_media_previous"
-            app:tint="#2DE2E6"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintStart_toStartOf="parent" />
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_arrow_back"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
 
         <ImageView
             android:id="@+id/imgProfile"
@@ -56,7 +56,7 @@
             android:layout_width="wrap_content"
             android:layout_height="32dp"
             android:layout_marginTop="8dp"
-            android:backgroundTint="#81E6A2"
+            android:backgroundTint="#22C55E"
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:text="Change Profile Picture"
@@ -219,24 +219,25 @@
             android:layout_width="wrap_content"
             android:layout_height="36dp"
             android:layout_marginTop="16dp"
-            android:backgroundTint="#B3121B"
+            android:backgroundTint="#00E5E5"
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:text="Change Password"
             android:textAllCaps="false"
-            android:textColor="#FFFFFF"
+            android:textColor="#1C2126"
             android:textSize="12sp"
+            android:textStyle="bold"
             app:cornerRadius="18dp"
-            app:layout_constraintTop_toBottomOf="@id/tvPasswordHeader"
+            app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent" />
+            app:layout_constraintTop_toBottomOf="@id/tvPasswordHeader" />
 
         <Button
             android:id="@+id/btnLogout"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:backgroundTint="#0616F8"
+            android:backgroundTint="#C0394B"
             android:text="Logout"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintHorizontal_bias="0.924"

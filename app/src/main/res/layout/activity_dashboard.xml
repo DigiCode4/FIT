@@ -193,14 +193,13 @@
 
             <ImageView
                 android:id="@+id/btnPrevDay"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
+                android:layout_width="15dp"
+                android:layout_height="25dp"
                 android:layout_marginEnd="24dp"
-                android:src="@android:drawable/ic_media_previous"
+                android:src="@drawable/ic_arrow_back"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toStartOf="@id/tvWorkoutDay"
-                app:layout_constraintTop_toTopOf="parent"
-                />
+                app:layout_constraintTop_toTopOf="parent" />
 
             <TextView
                 android:id="@+id/tvWorkoutDay"
@@ -209,7 +208,6 @@
                 android:text="Day - Upper Body"
                 android:textColor="#FFFFFF"
                 android:textSize="15sp"
-                android:textStyle="bold"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
@@ -217,14 +215,13 @@
 
             <ImageView
                 android:id="@+id/btnNextDay"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
+                android:layout_width="15dp"
+                android:layout_height="25dp"
                 android:layout_marginStart="24dp"
-                android:src="@android:drawable/ic_media_next"
+                android:src="@drawable/ic_arrow_forward"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toEndOf="@id/tvWorkoutDay"
-                app:layout_constraintTop_toTopOf="parent"
-                />
+                app:layout_constraintTop_toTopOf="parent" />
         </androidx.constraintlayout.widget.ConstraintLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -287,37 +284,37 @@
             android:id="@+id/navPlans"
             android:layout_width="32dp"
             android:layout_height="32dp"
-            android:src="@android:drawable/ic_menu_agenda"
+            android:src="@drawable/ic_program"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@id/navWorkout"
             app:layout_constraintHorizontal_chainStyle="spread"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
-            app:tint="#E2E8EB" />
+            />
 
         <ImageView
             android:id="@+id/navWorkout"
             android:layout_width="38dp"
             android:layout_height="38dp"
             android:backgroundTint="@color/black"
-            android:src="@android:drawable/ic_menu_directions"
+            android:src="@drawable/ic_home"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@id/navTimer"
             app:layout_constraintStart_toEndOf="@id/navPlans"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintVertical_bias="0.666"
-            app:tint="#E2E8EB" />
+            app:tint="#00E5E5" />
 
         <ImageView
             android:id="@+id/navTimer"
             android:layout_width="32dp"
             android:layout_height="32dp"
-            android:src="@android:drawable/ic_menu_recent_history"
+            android:src="@drawable/ic_counter"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toEndOf="@id/navWorkout"
             app:layout_constraintTop_toTopOf="parent"
-            app:tint="#E2E8EB" />
+            />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

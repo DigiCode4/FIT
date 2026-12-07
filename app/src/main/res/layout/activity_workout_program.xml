@@ -70,7 +70,7 @@
         android:layout_width="wrap_content"
         android:layout_height="36dp"
         android:layout_marginEnd="20dp"
-        android:backgroundTint="#00E5E5"
+        android:backgroundTint="#00E5FF"
         android:contentDescription="Create routine"
         android:insetTop="0dp"
         android:insetBottom="0dp"
@@ -141,35 +141,36 @@
             android:id="@+id/navPlans"
             android:layout_width="32dp"
             android:layout_height="32dp"
-            android:src="@android:drawable/ic_menu_agenda"
+            android:src="@drawable/ic_program"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@id/navWorkout"
             app:layout_constraintHorizontal_chainStyle="spread"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
-            app:tint="#E2E8EB" />
+            android:tint="#00E5E5"
+            />
 
         <ImageView
             android:id="@+id/navWorkout"
             android:layout_width="38dp"
             android:layout_height="38dp"
-            android:src="@android:drawable/ic_menu_directions"
+            android:src="@drawable/ic_home"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@id/navTimer"
             app:layout_constraintStart_toEndOf="@id/navPlans"
             app:layout_constraintTop_toTopOf="parent"
-            app:tint="#E2E8EB" />
+            />
 
         <ImageView
             android:id="@+id/navTimer"
             android:layout_width="32dp"
             android:layout_height="32dp"
-            android:src="@android:drawable/ic_menu_recent_history"
+            android:src="@drawable/ic_counter"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toEndOf="@id/navWorkout"
             app:layout_constraintTop_toTopOf="parent"
-            app:tint="#E2E8EB" />
+            />
     </androidx.constraintlayout.widget.ConstraintLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

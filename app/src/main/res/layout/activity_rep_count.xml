@@ -9,18 +9,18 @@
     tools:layout_editor_absoluteX="16dp"
     tools:layout_editor_absoluteY="-3dp">
 
+
     <ImageView
         android:id="@+id/imageView3"
         android:layout_width="175dp"
         android:layout_height="175dp"
         android:layout_marginBottom="36dp"
         android:background="@drawable/circle"
-        app:layout_constraintBottom_toTopOf="@+id/textView5"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_bias="1.0" />
-
+        app:layout_constraintVertical_bias="0.164" />
 
     <ImageView
         android:id="@+id/imageView"
@@ -81,7 +81,7 @@
         android:id="@+id/btnCompleteSet"
         android:layout_width="250dp"
         android:layout_height="wrap_content"
-        android:backgroundTint="#00D9FF"
+        android:backgroundTint="#00E5FF"
         android:text="Complete Set"
         android:textColor="#1C2126"
         app:layout_constraintBottom_toBottomOf="parent"
@@ -99,25 +99,26 @@
         android:text="Add Rep +"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.496"
+        app:layout_constraintHorizontal_bias="0.49"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/textView5"
-        app:layout_constraintVertical_bias="0.08" />
+        app:layout_constraintVertical_bias="0.049" />
 
-    <!-- Sets list: rows are added from RepCount.kt (item_set.xml), scrolls when there are many sets -->
     <ScrollView
         android:id="@+id/scrollSets"
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:layout_marginStart="16dp"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="30dp"
         android:layout_marginEnd="16dp"
         android:layout_marginBottom="16dp"
         android:fadeScrollbars="true"
         app:layout_constraintBottom_toTopOf="@+id/bottomNav"
         app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.0"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/btnCompleteSet">
+        app:layout_constraintTop_toBottomOf="@+id/btnCompleteSet"
+        app:layout_constraintVertical_bias="1.0">
 
         <LinearLayout
             android:id="@+id/setsContainer"
@@ -136,12 +137,10 @@
         android:textStyle="bold"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.503"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_bias="0.377" />
+        app:layout_constraintVertical_bias="0.342" />
 
-    <!-- FOOTER (matches dashboard) -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/bottomNav"
         android:layout_width="0dp"
@@ -158,39 +157,38 @@
             android:id="@+id/navPlans"
             android:layout_width="32dp"
             android:layout_height="32dp"
-            android:src="@android:drawable/ic_menu_agenda"
+            android:src="@drawable/ic_program"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@id/navWorkout"
             app:layout_constraintHorizontal_chainStyle="spread"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
-            app:tint="#E2E8EB" />
+            />
 
         <ImageView
             android:id="@+id/navWorkout"
             android:layout_width="38dp"
             android:layout_height="38dp"
-            android:src="@android:drawable/ic_menu_directions"
+            android:src="@drawable/ic_home"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@id/navTimer"
             app:layout_constraintStart_toEndOf="@id/navPlans"
             app:layout_constraintTop_toTopOf="parent"
-            app:tint="#E2E8EB" />
+            />
 
         <ImageView
             android:id="@+id/navTimer"
             android:layout_width="32dp"
             android:layout_height="32dp"
-            android:src="@android:drawable/ic_menu_recent_history"
+            android:src="@drawable/ic_counter"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toEndOf="@id/navWorkout"
             app:layout_constraintTop_toTopOf="parent"
-            app:tint="#E2E8EB" />
+            app:tint="#00E5E5" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-    <!-- Circle counter: auto-shrinks so "15 / 10" or "120 / 100" stays inside the circle -->
     <TextView
         android:id="@+id/tvRepCount"
         android:layout_width="0dp"

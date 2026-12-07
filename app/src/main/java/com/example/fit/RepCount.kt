@@ -26,7 +26,6 @@ class RepCount : AppCompatActivity() {
     private lateinit var sessionId: String
 
     private lateinit var tvRepCount: TextView
-    private lateinit var tvSetLabel: TextView
     private lateinit var scrollSets: ScrollView
     private lateinit var setsContainer: LinearLayout
 
@@ -62,7 +61,6 @@ class RepCount : AppCompatActivity() {
         }
 
         tvRepCount = findViewById(R.id.tvRepCount)
-        tvSetLabel = findViewById(R.id.textView6)
         scrollSets = findViewById(R.id.scrollSets)
         setsContainer = findViewById(R.id.setsContainer)
         render()
@@ -167,8 +165,6 @@ class RepCount : AppCompatActivity() {
     private fun render() {
         val currentTarget = targetFor(sets)
         tvRepCount.text = if (currentTarget == null) "$reps" else "$reps / $currentTarget"
-
-        tvSetLabel.text = "Set ${sets + 1}"
 
         var addedRow = false
         while (rows.size <= sets) {

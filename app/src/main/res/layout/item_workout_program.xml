@@ -24,7 +24,7 @@
         android:layout_height="24dp"
         android:src="@android:drawable/ic_menu_delete"
         android:contentDescription="Remove exercise"
-        app:tint="#FF6666"
+        app:tint="#C0394B"
         app:layout_constraintTop_toTopOf="@id/txtExerciseName"
         app:layout_constraintBottom_toBottomOf="@id/txtExerciseName"
         app:layout_constraintEnd_toEndOf="parent" />
@@ -49,7 +49,7 @@
         android:inputType="number"
         android:textColor="#FFFFFF"
         android:textSize="14sp"
-        android:backgroundTint="#00E5E5"
+        android:backgroundTint="#00E5FF"
         app:layout_constraintStart_toEndOf="@id/txtSetsLabel"
         app:layout_constraintTop_toTopOf="@id/txtSetsLabel"
         app:layout_constraintBottom_toBottomOf="@id/txtSetsLabel" />
@@ -75,7 +75,7 @@
         android:inputType="text"
         android:textColor="#FFFFFF"
         android:textSize="14sp"
-        android:backgroundTint="#00E5E5"
+        android:backgroundTint="#00E5FF"
         app:layout_constraintStart_toEndOf="@id/txtRepsLabel"
         app:layout_constraintTop_toTopOf="@id/edtSets"
         app:layout_constraintBottom_toBottomOf="@id/edtSets" />
