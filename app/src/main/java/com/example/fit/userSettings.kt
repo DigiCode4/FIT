@@ -27,18 +27,14 @@ class userSettings : AppCompatActivity() {
     private lateinit var etContactNumber: EditText
     private lateinit var btnSaveProfile: Button
 
-    /** Ids of the fields the user changed since the last load/save. Those are never overwritten by a reload. */
     private val editedFields = mutableSetOf<Int>()
 
-    /** True while the code itself sets a field's text, so the TextWatchers ignore it. */
     private var programmatic = false
 
     private var saving = false
 
-    /** Bumped on every load and every successful save: an older load response is then ignored. */
     private var loadSeq = 0
 
-    /** Full name as last read from Firestore (spaces collapsed). */
     private var loadedFullName = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -92,7 +88,6 @@ class userSettings : AppCompatActivity() {
         loadProfile()
     }
 
-    // ---- edit tracking ----
 
     private fun trackEdits(et: EditText) {
         et.addTextChangedListener(object : TextWatcher {
@@ -106,7 +101,6 @@ class userSettings : AppCompatActivity() {
         })
     }
 
-    /** Sets the text from code (not counted as a user edit). */
     private fun setField(et: EditText, text: String) {
         if (et.text.toString() == text) return
         programmatic = true
@@ -118,22 +112,19 @@ class userSettings : AppCompatActivity() {
         }
     }
 
-    /** Sets a field from Firestore only if the user has not edited it since the last load. */
     private fun applyLoaded(et: EditText, text: String) {
         if (et.id !in editedFields) setField(et, text)
     }
 
-    // ---- load ----
 
     private fun loadProfile() {
-        // The email is available from Firebase Auth immediately, even before Firestore answers
         setText(ID_EMAIL, auth.currentUser?.email ?: "")
 
         val seq = ++loadSeq
 
         FitRepo.loadProfile()
             .addOnSuccessListener { doc ->
-                if (seq != loadSeq) return@addOnSuccessListener // a newer load or a save happened meanwhile
+                if (seq != loadSeq) return@addOnSuccessListener
 
                 if (!doc.exists()) {
                     setText(ID_HEADER_NAME, "Profile not found")
@@ -144,11 +135,9 @@ class userSettings : AppCompatActivity() {
                 val last = doc.getString("lastName").orEmpty()
                 val fullName = collapseSpaces("$first $last")
 
-                // Always refreshed: header name, email, photo
                 setText(ID_HEADER_NAME, fullName.ifEmpty { "—" })
                 setText(ID_EMAIL, doc.getString("email") ?: auth.currentUser?.email ?: "")
 
-                // Refreshed only if the user hasn't typed in them
                 loadedFullName = fullName
                 applyLoaded(etFullName, fullName)
 
@@ -158,7 +147,6 @@ class userSettings : AppCompatActivity() {
 
                 applyLoaded(etContactNumber, doc.getString("contact").orEmpty())
 
-                // Show the saved profile picture, if there is one
                 PhotoCodec.fromBase64(doc.getString("photoBase64"))?.let { bmp ->
                     findViewById<ImageView>(R.id.imgProfile)?.setImageBitmap(bmp)
                 }
@@ -171,7 +159,6 @@ class userSettings : AppCompatActivity() {
             }
     }
 
-    // ---- save ----
 
     private fun saveProfile() {
         if (saving) return
@@ -180,7 +167,6 @@ class userSettings : AppCompatActivity() {
         val birthdayInput = etBirthday.text.toString().trim()
         val contactInput = etContactNumber.text.toString().trim()
 
-        // Last word = last name, everything before the last space = first name
         val lastSpace = fullName.lastIndexOf(' ')
         val firstName = if (lastSpace > 0) fullName.substring(0, lastSpace) else ""
         val lastName = if (lastSpace > 0) fullName.substring(lastSpace + 1) else ""
@@ -217,7 +203,6 @@ class userSettings : AppCompatActivity() {
         val contactValue = contact ?: return
 
         val fields = mutableMapOf<String, Any>()
-        // An unchanged name is not rewritten, so "Mary Ann Reyes" is never re-split by accident.
         if (fullName != loadedFullName) {
             fields["firstName"] = firstName
             fields["lastName"] = lastName
@@ -242,7 +227,6 @@ class userSettings : AppCompatActivity() {
                 return@addOnCompleteListener
             }
 
-            // Saved: all fields count as unedited, and any load that started earlier is stale.
             loadSeq++
             loadedFullName = fullName
             setField(etFullName, fullName)
@@ -256,7 +240,6 @@ class userSettings : AppCompatActivity() {
 
     private fun collapseSpaces(text: String): String = text.trim().replace(SPACES, " ")
 
-    // ---- unchanged helpers ----
 
     private fun setText(idName: String, text: String) {
         val id = resources.getIdentifier(idName, "id", packageName)
