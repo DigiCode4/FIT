@@ -27,6 +27,7 @@ class SuggestedWorkouts : AppCompatActivity() {
     private lateinit var spLevel: Spinner
     private lateinit var tvNoResults: TextView
     private lateinit var tvAddingTo: TextView
+    private lateinit var tvAddedCount: TextView
     private lateinit var groupAdapter: GroupAdapter
 
     private var allWorkouts: List<Workout> = emptyList()
@@ -52,6 +53,7 @@ class SuggestedWorkouts : AppCompatActivity() {
         spLevel = findViewById(R.id.spLevel)
         tvNoResults = findViewById(R.id.tvNoResults)
         tvAddingTo = findViewById(R.id.tvAddingTo)
+        tvAddedCount = findViewById(R.id.tvAddedCount)
 
         groupAdapter = GroupAdapter { workout -> addToRoutine(workout) }
         findViewById<RecyclerView>(R.id.rvMuscleGroups).apply {
@@ -98,6 +100,12 @@ class SuggestedWorkouts : AppCompatActivity() {
         tvAddingTo.text =
             if (name != null) "Adding to: $name"
             else "No routine yet - create one in Workout Program"
+        updateAddedCount()
+    }
+
+    private fun updateAddedCount() {
+        val count = RoutineStore.current?.workouts?.size ?: 0
+        tvAddedCount.text = if (count == 1) "1 workout added" else "$count workouts added"
     }
 
     private val cloudListener: () -> Unit = {
@@ -167,8 +175,10 @@ class SuggestedWorkouts : AppCompatActivity() {
                 Toast.makeText(this, "Active routine changed. Please try again.", Toast.LENGTH_SHORT).show()
             !RoutineStore.addWorkout(workout) ->
                 Toast.makeText(this, "${workout.name} is already in ${routine.name}", Toast.LENGTH_SHORT).show()
-            else ->
+            else -> {
+                updateAddedCount()
                 Toast.makeText(this, "Added ${workout.name} to ${routine.name}", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 

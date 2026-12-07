@@ -299,11 +299,13 @@
             android:id="@+id/navWorkout"
             android:layout_width="38dp"
             android:layout_height="38dp"
+            android:backgroundTint="@color/black"
             android:src="@android:drawable/ic_menu_directions"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@id/navTimer"
             app:layout_constraintStart_toEndOf="@id/navPlans"
             app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintVertical_bias="0.666"
             app:tint="#E2E8EB" />
 
         <ImageView
