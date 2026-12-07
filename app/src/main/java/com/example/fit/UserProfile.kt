@@ -4,6 +4,8 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
+import android.transition.AutoTransition
+import android.transition.TransitionManager
 import android.util.Log
 import android.view.Gravity
 import android.view.View
@@ -41,6 +43,7 @@ class UserProfile : AppCompatActivity() {
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        workoutsExpanded = savedInstanceState?.getBoolean(STATE_WORKOUTS_EXPANDED) ?: false
 
         if (auth.currentUser == null) {
             goToLogin()
@@ -63,9 +66,10 @@ class UserProfile : AppCompatActivity() {
         findViewById<ImageButton>(R.id.btnSettings).setOnClickListener {
             startActivity(Intent(this, userSettings::class.java))
         }
-        findViewById<Button>(R.id.btnAddMeasurement).setOnClickListener {
+        findViewById<Button>(R.id.btnEditMeasurement).setOnClickListener {
             startActivity(Intent(this, addMeasure::class.java))
         }
+        findViewById<View>(R.id.workoutHeader).setOnClickListener { toggleWorkouts() }
 
         show(ID_NAME, "Loading...")
         show(ID_EMAIL, auth.currentUser?.email ?: "—")
@@ -75,6 +79,11 @@ class UserProfile : AppCompatActivity() {
         show(ID_HEIGHT, "Height: —")
         show(ID_BMI, "BMI: —")
         show(ID_AGE, "Age: —")
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_WORKOUTS_EXPANDED, workoutsExpanded)
     }
 
     override fun onResume() {
@@ -146,7 +155,7 @@ class UserProfile : AppCompatActivity() {
     // ---------- helpers ----------
 
     private var achSeq = 0
-    private var routineRows: LinearLayout? = null
+    private var workoutsExpanded = false
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
@@ -224,45 +233,88 @@ class UserProfile : AppCompatActivity() {
 
     private fun renderWorkouts() {
         val card = findViewById<ConstraintLayout>(R.id.workoutEmptyCard) ?: return
-        routineRows?.let { card.removeView(it) }
-        routineRows = null
 
-        val routines = RoutineStore.routines
-        val empty = routines.isEmpty()
-        val vis = if (empty) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.imgWorkout)?.visibility = vis
-        findViewById<View>(R.id.tvNoWorkouts)?.visibility = vis
+        // current is null only when there are no routines (it falls back to the first routine)
+        val routine = RoutineStore.current
+        val empty = routine == null
+
+        val emptyVis = if (empty) View.VISIBLE else View.GONE
+        val routineVis = if (empty) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.imgWorkout)?.visibility = emptyVis
+        findViewById<View>(R.id.tvNoWorkouts)?.visibility = emptyVis
+        findViewById<View>(R.id.workoutHeader)?.visibility = routineVis
+        // GONE shadows collapse to a point at the card's bottom edge, so measurementCard
+        // (constrained below workoutShadow2) still sits directly under the card.
+        findViewById<View>(R.id.workoutShadow1)?.visibility = emptyVis
+        findViewById<View>(R.id.workoutShadow2)?.visibility = emptyVis
 
         (card.layoutParams as? ConstraintLayout.LayoutParams)?.let {
             it.matchConstraintPercentWidth = if (empty) 0.64f else 0.9f
             card.layoutParams = it
         }
-        if (empty) return
+        // The 118dp minimum only belongs to the empty state; a collapsed card is just the header.
+        card.minHeight = if (empty) dp(118) else 0
 
-        val activeId = RoutineStore.current?.id
-        val rows = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(10), dp(12), dp(10))
-            layoutParams = ConstraintLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topToTop = ConstraintLayout.LayoutParams.PARENT_ID
-                startToStart = ConstraintLayout.LayoutParams.PARENT_ID
-                endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
+        val rows = findViewById<LinearLayout>(R.id.llWorkoutRows)
+        rows?.removeAllViews()
+
+        if (routine == null) {
+            rows?.visibility = View.GONE
+            return
+        }
+
+        findViewById<TextView>(R.id.tvActiveRoutine)?.text = routine.name
+        val count = routine.workouts.size
+        findViewById<TextView>(R.id.tvActiveMeta)?.text = when (count) {
+            0 -> "No exercises"
+            1 -> "1 exercise"
+            else -> "$count exercises"
+        }
+
+        if (routine.workouts.isEmpty()) {
+            rows?.addView(label("No workouts yet", 12f, "#8A8F94"))
+        } else {
+            routine.workouts.forEachIndexed { i, w ->
+                rows?.addView(
+                    label("${w.name}  ${w.sets} x ${w.reps}", 12f, "#FFFFFF", topDp = if (i == 0) 0 else 2)
+                )
             }
         }
-        routines.forEachIndexed { i, r ->
-            val title = r.name + if (r.id == activeId) "  (active)" else ""
-            rows.addView(label(title, 14f, "#00E5E5", bold = true, topDp = if (i == 0) 0 else 10))
-            if (r.workouts.isEmpty()) rows.addView(label("No workouts yet", 12f, "#8A8F94", topDp = 2))
-            r.workouts.forEach { w ->
-                rows.addView(label("${w.name}  ${w.sets} x ${w.reps}", 12f, "#FFFFFF", topDp = 2))
-            }
+
+        applyWorkoutsExpanded(animate = false)
+    }
+
+    private fun toggleWorkouts() {
+        workoutsExpanded = !workoutsExpanded
+        applyWorkoutsExpanded(animate = true)
+    }
+
+    private fun applyWorkoutsExpanded(animate: Boolean) {
+        val card = findViewById<ConstraintLayout>(R.id.workoutEmptyCard) ?: return
+        val rows = findViewById<View>(R.id.llWorkoutRows) ?: return
+        val chevron = findViewById<View>(R.id.imgWorkoutChevron)
+        val header = findViewById<View>(R.id.workoutHeader)
+        val targetRotation = if (workoutsExpanded) 180f else 0f
+
+        if (animate) {
+            // Animate from the scroll content so the card's growth and the views below it move smoothly.
+            TransitionManager.beginDelayedTransition(
+                (card.parent as? ViewGroup) ?: card,
+                AutoTransition().setDuration(200L)
+            )
+            chevron?.animate()?.rotation(targetRotation)?.setDuration(200L)?.start()
+        } else {
+            chevron?.animate()?.cancel()
+            chevron?.rotation = targetRotation
         }
-        card.addView(rows)
-        routineRows = rows
+
+        rows.visibility = if (workoutsExpanded) View.VISIBLE else View.GONE
+        header?.contentDescription = if (workoutsExpanded) "Collapse workouts" else "Expand workouts"
     }
 
     companion object {
         private const val TAG = "UserProfile"
+        private const val STATE_WORKOUTS_EXPANDED = "workoutsExpanded"
 
         private const val ID_NAME = "tvName"
         private const val ID_EMAIL = "tvEmail"

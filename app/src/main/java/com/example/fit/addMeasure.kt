@@ -5,6 +5,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import java.math.BigDecimal
 
 class addMeasure : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -17,6 +18,8 @@ class addMeasure : AppCompatActivity() {
         val btnSave = findViewById<Button>(R.id.btnSave)
 
         findViewById<Button>(R.id.btnCancel).setOnClickListener { finish() }
+
+        prefillFromProfile(etWeight, etHeight)
 
         btnSave.setOnClickListener {
             val weight = etWeight.text.toString().toDoubleOrNull()
@@ -38,4 +41,24 @@ class addMeasure : AppCompatActivity() {
                 }
         }
     }
+
+    /** Fills the current weight/height into EMPTY fields only; failures are ignored (fields stay empty). */
+    private fun prefillFromProfile(etWeight: EditText, etHeight: EditText) {
+        FitRepo.loadProfile()
+            .addOnSuccessListener { doc ->
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
+                prefill(etWeight, doc.getDouble("weight"))
+                prefill(etHeight, doc.getDouble("height"))
+            }
+            .addOnFailureListener { /* leave the fields empty */ }
+    }
+
+    private fun prefill(field: EditText, value: Double?) {
+        if (value == null || !field.text.isNullOrEmpty()) return // never overwrite what the user typed
+        field.setText(plain(value))
+        field.setSelection(field.text.length)
+    }
+
+    // 70.0 -> "70", 70.5 -> "70.5"
+    private fun plain(v: Double): String = BigDecimal.valueOf(v).stripTrailingZeros().toPlainString()
 }

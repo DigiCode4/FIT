@@ -14,6 +14,7 @@ import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -23,7 +24,6 @@ data class MuscleGroupSection(val name: String, val workouts: List<Workout>)
 
 class SuggestedWorkouts : AppCompatActivity() {
 
-    private lateinit var spMuscleGroup: Spinner
     private lateinit var spLevel: Spinner
     private lateinit var tvNoResults: TextView
     private lateinit var tvAddingTo: TextView
@@ -31,6 +31,9 @@ class SuggestedWorkouts : AppCompatActivity() {
 
     private var allWorkouts: List<Workout> = emptyList()
     private var loaded = false
+
+    // Blocks a second confirm dialog on rapid double taps.
+    private var confirming = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -46,7 +49,6 @@ class SuggestedWorkouts : AppCompatActivity() {
         setContentView(R.layout.activity_suggested_workouts)
         RoutineStore.load(this)
 
-        spMuscleGroup = findViewById(R.id.spMuscleGroup)
         spLevel = findViewById(R.id.spLevel)
         tvNoResults = findViewById(R.id.tvNoResults)
         tvAddingTo = findViewById(R.id.tvAddingTo)
@@ -57,15 +59,12 @@ class SuggestedWorkouts : AppCompatActivity() {
             adapter = groupAdapter
         }
 
-        spMuscleGroup.adapter = darkAdapter(listOf(WorkoutCatalog.ALL_GROUPS))
         spLevel.adapter = darkAdapter(listOf(WorkoutCatalog.ALL_LEVELS))
 
-        val onFilterChanged = object : AdapterView.OnItemSelectedListener {
+        spLevel.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) = applyFilter()
             override fun onNothingSelected(p: AdapterView<*>?) {}
         }
-        spMuscleGroup.onItemSelectedListener = onFilterChanged
-        spLevel.onItemSelectedListener = onFilterChanged
 
         findViewById<ImageView>(R.id.imgProfile).setOnClickListener {
             startActivity(Intent(this, UserProfile::class.java))
@@ -77,10 +76,6 @@ class SuggestedWorkouts : AppCompatActivity() {
             if (isFinishing || isDestroyed) return@loadCatalog
             allWorkouts = list
             loaded = true
-            setSpinnerItems(
-                spMuscleGroup,
-                listOf(WorkoutCatalog.ALL_GROUPS) + CatalogRepo.groupForDisplay(list).map { it.first }
-            )
             setSpinnerItems(
                 spLevel,
                 listOf(WorkoutCatalog.ALL_LEVELS) +
@@ -129,12 +124,10 @@ class SuggestedWorkouts : AppCompatActivity() {
     private fun applyFilter() {
         if (!loaded) return
 
-        val group = spMuscleGroup.selectedItem as? String ?: WorkoutCatalog.ALL_GROUPS
         val level = spLevel.selectedItem as? String ?: WorkoutCatalog.ALL_LEVELS
 
         val filtered = allWorkouts.filter {
-            (group == WorkoutCatalog.ALL_GROUPS || it.muscleGroup == group) &&
-                    (level == WorkoutCatalog.ALL_LEVELS || it.level == level)
+            level == WorkoutCatalog.ALL_LEVELS || it.level == level
         }
         val sections = CatalogRepo.groupForDisplay(filtered)
             .map { (name, workouts) -> MuscleGroupSection(name, workouts) }
@@ -144,10 +137,34 @@ class SuggestedWorkouts : AppCompatActivity() {
     }
 
     private fun addToRoutine(workout: Workout) {
+        if (confirming || isFinishing) return
+
         val routine = RoutineStore.current
+        if (routine == null) {
+            Toast.makeText(this, "Create a routine first in Workout Program", Toast.LENGTH_SHORT).show()
+            return
+        }
+        // Checked before the dialog: addWorkout() mutates the routine.
+        if (routine.workouts.any { it.name == workout.name }) {
+            Toast.makeText(this, "${workout.name} is already in ${routine.name}", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        confirming = true
+        AlertDialog.Builder(this)
+            .setTitle("Add workout")
+            .setMessage("Add \"${workout.name}\" to \"${routine.name}\"?")
+            .setPositiveButton("Add") { _, _ -> confirmAdd(workout, routine) }
+            .setNegativeButton("Cancel", null)
+            .setOnDismissListener { confirming = false }
+            .show()
+    }
+
+    private fun confirmAdd(workout: Workout, routine: Routine) {
+        val target = RoutineStore.current
         when {
-            routine == null ->
-                Toast.makeText(this, "Create a routine first in Workout Program", Toast.LENGTH_SHORT).show()
+            target == null || target.id != routine.id ->
+                Toast.makeText(this, "Active routine changed. Please try again.", Toast.LENGTH_SHORT).show()
             !RoutineStore.addWorkout(workout) ->
                 Toast.makeText(this, "${workout.name} is already in ${routine.name}", Toast.LENGTH_SHORT).show()
             else ->

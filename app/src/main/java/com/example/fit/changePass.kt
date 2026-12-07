@@ -3,6 +3,7 @@ package com.example.fit
 import android.os.Bundle
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageButton
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.FirebaseNetworkException
@@ -24,6 +25,10 @@ class changePass : AppCompatActivity() {
         val etNew = findViewById<EditText>(R.id.etNewPassword)
         val etConfirm = findViewById<EditText>(R.id.etConfirmPassword)
         val btnSave = findViewById<Button>(R.id.btnSave)
+
+        PasswordToggle.attach(etCurrent, findViewById<ImageButton>(R.id.btnToggleCurrent))
+        PasswordToggle.attach(etNew, findViewById<ImageButton>(R.id.btnToggleNew))
+        PasswordToggle.attach(etConfirm, findViewById<ImageButton>(R.id.btnToggleConfirm))
 
         findViewById<Button>(R.id.btnCancel).setOnClickListener { finish() }
 

@@ -24,7 +24,6 @@ class WorkoutProgram : AppCompatActivity() {
 
     private lateinit var cardEmpty: View
     private lateinit var rvRoutines: RecyclerView
-    private lateinit var actionBar: View
 
     private val adapter = RoutineAdapter(
         onSetActive = { id ->
@@ -36,7 +35,9 @@ class WorkoutProgram : AppCompatActivity() {
             startActivity(Intent(this@WorkoutProgram, SuggestedWorkouts::class.java))
         },
         onDelete = { routine -> confirmDelete(routine) },
-        onRemovedWorkout = { render() }
+        onRemovedWorkout = { render() },
+        onSave = { routine -> saveRoutine(routine) },
+        onCancel = { routine -> confirmCancel(routine) }
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -54,7 +55,6 @@ class WorkoutProgram : AppCompatActivity() {
         RoutineStore.load(this)
 
         cardEmpty = findViewById(R.id.cardEmpty)
-        actionBar = findViewById(R.id.actionBar)
         rvRoutines = findViewById<RecyclerView>(R.id.rvRoutines).apply {
             layoutManager = LinearLayoutManager(this@WorkoutProgram)
             adapter = this@WorkoutProgram.adapter
@@ -66,31 +66,6 @@ class WorkoutProgram : AppCompatActivity() {
 
         // Create adds a NEW routine card; it no longer replaces the one shown.
         findViewById<Button>(R.id.btnCreateRoutine).setOnClickListener { showCreateDialog() }
-
-        findViewById<Button>(R.id.btnSave).setOnClickListener {
-            val routines = RoutineStore.routines
-            if (routines.isEmpty()) return@setOnClickListener
-            val empty = routines.firstOrNull { it.workouts.isEmpty() }
-            if (empty != null) {
-                Toast.makeText(this, "\"${empty.name}\" needs at least 1 workout", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            RoutineStore.save(this)
-            val msg = if (routines.size == 1) "\"${routines[0].name}\" saved" else "${routines.size} routines saved"
-            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
-        }
-
-        findViewById<Button>(R.id.btnCancel).setOnClickListener {
-            AlertDialog.Builder(this)
-                .setTitle("Discard changes?")
-                .setMessage("Unsaved changes to your routines will be lost.")
-                .setPositiveButton("Discard") { _, _ ->
-                    RoutineStore.cancel()
-                    render()
-                }
-                .setNegativeButton("Keep editing", null)
-                .show()
-        }
 
         BottomNav.setup(this, WorkoutProgram::class.java)
     }
@@ -110,10 +85,33 @@ class WorkoutProgram : AppCompatActivity() {
         }.show()
     }
 
+    private fun saveRoutine(routine: Routine) {
+        if (routine.workouts.isEmpty()) {
+            Toast.makeText(this, "\"${routine.name}\" needs at least 1 workout", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (RoutineStore.saveRoutine(this, routine.id)) {
+            Toast.makeText(this, "\"${routine.name}\" saved", Toast.LENGTH_SHORT).show()
+        }
+        render()
+    }
+
+    private fun confirmCancel(routine: Routine) {
+        AlertDialog.Builder(this)
+            .setTitle("Discard changes?")
+            .setMessage("Unsaved changes to \"${routine.name}\" will be lost.")
+            .setPositiveButton("Discard") { _, _ ->
+                RoutineStore.cancelRoutine(routine.id)
+                render()
+            }
+            .setNegativeButton("Keep editing", null)
+            .show()
+    }
+
     private fun confirmDelete(routine: Routine) {
         AlertDialog.Builder(this)
             .setTitle("Delete \"${routine.name}\"?")
-            .setMessage("This removes the routine and its workouts. Press Save to keep the change, or Cancel to undo it.")
+            .setMessage("This permanently deletes the routine and its workouts. This can't be undone.")
             .setPositiveButton("Delete") { _, _ ->
                 RoutineStore.deleteRoutine(routine.id)
                 render()
@@ -127,7 +125,6 @@ class WorkoutProgram : AppCompatActivity() {
         val hasAny = routines.isNotEmpty()
         cardEmpty.visibility = if (hasAny) View.GONE else View.VISIBLE
         rvRoutines.visibility = if (hasAny) View.VISIBLE else View.GONE
-        actionBar.visibility = if (hasAny) View.VISIBLE else View.GONE
         adapter.submit(routines, RoutineStore.current?.id)
     }
 
@@ -135,14 +132,28 @@ class WorkoutProgram : AppCompatActivity() {
         private val onSetActive: (String) -> Unit,
         private val onAddSuggested: (String) -> Unit,
         private val onDelete: (Routine) -> Unit,
-        private val onRemovedWorkout: () -> Unit
+        private val onRemovedWorkout: () -> Unit,
+        private val onSave: (Routine) -> Unit,
+        private val onCancel: (Routine) -> Unit
     ) : RecyclerView.Adapter<RoutineAdapter.VH>() {
 
         private var items: List<Routine> = emptyList()
         private var activeId: String? = null
 
+        // Ids of expanded cards; survives notifyDataSetChanged().
+        private val expanded = mutableSetOf<String>()
+        // Ids already seen: only the first time a routine appears do we pick its default state.
+        private val known = mutableSetOf<String>()
+
         @SuppressLint("NotifyDataSetChanged")
         fun submit(list: List<Routine>, active: String?) {
+            val ids = list.map { it.id }.toSet()
+            known.retainAll(ids)
+            expanded.retainAll(ids)
+            // Default: new/unsaved routines start expanded, routines loaded from storage collapsed.
+            list.forEach { r ->
+                if (known.add(r.id) && RoutineStore.isDirty(r.id)) expanded.add(r.id)
+            }
             items = list
             activeId = active
             notifyDataSetChanged()
@@ -152,9 +163,14 @@ class WorkoutProgram : AppCompatActivity() {
             val name: TextView = view.findViewById(R.id.tvRoutineName)
             val status: TextView = view.findViewById(R.id.tvRoutineStatus)
             val delete: ImageView = view.findViewById(R.id.btnDeleteRoutine)
+            val expand: ImageView = view.findViewById(R.id.btnExpand)
+            val body: View = view.findViewById(R.id.routineBody)
             val container: LinearLayout = view.findViewById(R.id.exerciseContainer)
             val hint: TextView = view.findViewById(R.id.tvRoutineEmptyHint)
             val addSuggested: Button = view.findViewById(R.id.btnAddSuggested)
+            val actions: View = view.findViewById(R.id.routineActions)
+            val save: Button = view.findViewById(R.id.btnSaveRoutine)
+            val cancel: Button = view.findViewById(R.id.btnCancelRoutine)
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
@@ -174,6 +190,25 @@ class WorkoutProgram : AppCompatActivity() {
                 val pos = h.bindingAdapterPosition
                 if (pos != RecyclerView.NO_POSITION) onAddSuggested(items[pos].id)
             }
+            h.save.setOnClickListener {
+                val pos = h.bindingAdapterPosition
+                if (pos != RecyclerView.NO_POSITION) onSave(items[pos])
+            }
+            h.cancel.setOnClickListener {
+                val pos = h.bindingAdapterPosition
+                if (pos != RecyclerView.NO_POSITION) onCancel(items[pos])
+            }
+
+            // Chevron and routine name both toggle. Pure UI state: nothing is written to RoutineStore.
+            val toggle = View.OnClickListener {
+                val pos = h.bindingAdapterPosition
+                if (pos == RecyclerView.NO_POSITION) return@OnClickListener
+                val r = items[pos]
+                if (!expanded.remove(r.id)) expanded.add(r.id)
+                applyState(h, r)
+            }
+            h.expand.setOnClickListener(toggle)
+            h.name.setOnClickListener(toggle)
             return h
         }
 
@@ -187,8 +222,21 @@ class WorkoutProgram : AppCompatActivity() {
             holder.status.text = if (isActive) "● Active" else "Set active"
             holder.status.setTextColor(if (isActive) 0xFF00E5E5.toInt() else 0xFF8A8F94.toInt())
 
-            holder.hint.visibility = if (routine.workouts.isEmpty()) View.VISIBLE else View.GONE
             bindExercises(holder, routine)
+            applyState(holder, routine)
+        }
+
+        private fun applyState(holder: VH, routine: Routine) {
+            val open = routine.id in expanded
+            holder.body.visibility = if (open) View.VISIBLE else View.GONE
+            holder.expand.rotation = if (open) 180f else 0f
+            holder.expand.contentDescription = if (open) "Collapse routine" else "Expand routine"
+            holder.hint.visibility = if (routine.workouts.isEmpty()) View.VISIBLE else View.GONE
+            refreshActions(holder, routine)
+        }
+
+        private fun refreshActions(holder: VH, routine: Routine) {
+            holder.actions.visibility = if (RoutineStore.isDirty(routine.id)) View.VISIBLE else View.GONE
         }
 
         private fun bindExercises(holder: VH, routine: Routine) {
@@ -218,6 +266,8 @@ class WorkoutProgram : AppCompatActivity() {
                     edtSets.error = null
                     val live = routine.workouts.firstOrNull { it.name == w.name } ?: return@afterChanged
                     RoutineStore.updateWorkout(routine.id, w.name, n, live.reps)
+                    // Only toggle this card's Save/Cancel row: a full re-render would steal focus.
+                    refreshActions(holder, routine)
                 }
 
                 edtReps.afterChanged { text ->
@@ -229,6 +279,7 @@ class WorkoutProgram : AppCompatActivity() {
                     edtReps.error = null
                     val live = routine.workouts.firstOrNull { it.name == w.name } ?: return@afterChanged
                     RoutineStore.updateWorkout(routine.id, w.name, live.sets, r)
+                    refreshActions(holder, routine)
                 }
 
                 remove.setOnClickListener {

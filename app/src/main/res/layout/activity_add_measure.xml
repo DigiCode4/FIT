@@ -20,7 +20,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
-            android:text="Add New Measurement"
+            android:text="Edit Measurement"
             android:textColor="#FFFFFF"
             android:textSize="16sp"
             android:textStyle="bold" />
@@ -42,12 +42,22 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:background="@null"
-                android:hint="Weight:"
+                android:hint="Weight (kg)"
                 android:inputType="numberDecimal"
                 android:paddingStart="12dp"
-                android:paddingEnd="12dp"
+                android:paddingEnd="40dp"
                 android:textColor="#000000"
-                android:textColorHint="#000000"
+                android:textColorHint="#8A9096"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end|center_vertical"
+                android:layout_marginEnd="12dp"
+                android:text="kg"
+                android:textColor="#6B7075"
                 android:textSize="13sp"
                 android:textStyle="bold" />
         </com.google.android.material.card.MaterialCardView>
@@ -69,12 +79,22 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:background="@null"
-                android:hint="Height:"
+                android:hint="Height (cm)"
                 android:inputType="numberDecimal"
                 android:paddingStart="12dp"
-                android:paddingEnd="12dp"
+                android:paddingEnd="40dp"
                 android:textColor="#000000"
-                android:textColorHint="#000000"
+                android:textColorHint="#8A9096"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end|center_vertical"
+                android:layout_marginEnd="12dp"
+                android:text="cm"
+                android:textColor="#6B7075"
                 android:textSize="13sp"
                 android:textStyle="bold" />
         </com.google.android.material.card.MaterialCardView>

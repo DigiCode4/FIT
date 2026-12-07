@@ -231,6 +231,10 @@ object CloudSync {
         return JSONObject().put("routines", routineArr).toString()
     }
 
+    /**
+     * [onlyIds]: when non-null, only these routines are written. "order" is still the index in
+     * [routines], so a single-routine save keeps its correct position without rewriting the others.
+     */
     fun pushRoutines(
         uid: String,
         routines: List<Routine>,
@@ -238,7 +242,8 @@ object CloudSync {
         activeId: String?,
         streakByDay: Map<String, List<String>> = emptyMap(),
         checkedDate: String? = null,
-        checked: Map<String, List<String>> = emptyMap()
+        checked: Map<String, List<String>> = emptyMap(),
+        onlyIds: Set<String>? = null
     ) {
         try {
             if (signedInUid() != uid) return
@@ -250,6 +255,7 @@ object CloudSync {
 
             routines.forEachIndexed { index, r ->
                 if (r.id.isBlank()) return@forEachIndexed
+                if (onlyIds != null && r.id !in onlyIds) return@forEachIndexed
                 batch.set(
                     routinesRef.document(r.id),
                     mapOf(

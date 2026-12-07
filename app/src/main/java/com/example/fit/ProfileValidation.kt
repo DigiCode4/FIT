@@ -85,7 +85,6 @@ object ProfileValidation {
         null
     }
 
-    // Age as of today from a MM/dd/yyyy birthday; null if unparseable or in the future.
     fun ageFromBirthday(text: String): Int? = try {
         val date = parseBirthday(text.trim())
         if (date == null) {

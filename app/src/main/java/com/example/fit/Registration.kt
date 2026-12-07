@@ -9,6 +9,7 @@ import android.util.Log
 import android.util.Patterns
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageButton
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.FirebaseNetworkException
@@ -32,9 +33,13 @@ class Registration : AppCompatActivity() {
         val etLastName = findViewById<EditText>(R.id.etLastName)
         val etBirthday = findViewById<EditText>(R.id.etBirthday)
         val etPassword = findViewById<EditText>(R.id.etPassw)
+        val etConfirmPassword = findViewById<EditText>(R.id.etConfirmPassw)
         val etEmail = findViewById<EditText>(R.id.etEmail)
         val etContact = findViewById<EditText>(R.id.etContact)
         val btnRegister = findViewById<Button>(R.id.btnReg)
+
+        PasswordToggle.attach(etPassword, findViewById<ImageButton>(R.id.btnTogglePassw))
+        PasswordToggle.attach(etConfirmPassword, findViewById<ImageButton>(R.id.btnToggleConfirmPassw))
 
         attachBirthdayFormatter(etBirthday)
 
@@ -45,10 +50,11 @@ class Registration : AppCompatActivity() {
             val rawContact = etContact.text.toString().trim()
             val email = etEmail.text.toString().trim().lowercase(Locale.ROOT)
             val password = etPassword.text.toString()
+            val confirmPassword = etConfirmPassword.text.toString()
 
             if (firstName.isEmpty() || lastName.isEmpty() ||
                 birthday.isEmpty() || rawContact.isEmpty() ||
-                email.isEmpty() || password.isEmpty()
+                email.isEmpty() || password.isEmpty() || confirmPassword.isEmpty()
             ) {
                 toast("Please fill in all fields")
                 return@setOnClickListener
@@ -85,6 +91,11 @@ class Registration : AppCompatActivity() {
 
             if (!PasswordRules.isValid(password)) {
                 toast("Password needs 8+ characters with uppercase, lowercase, number and symbol")
+                return@setOnClickListener
+            }
+
+            if (password != confirmPassword) {
+                toast("Passwords don't match")
                 return@setOnClickListener
             }
 

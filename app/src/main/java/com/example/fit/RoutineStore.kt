@@ -139,10 +139,36 @@ object RoutineStore {
         persistActive()
     }
 
+    /**
+     * Deleting is permanent and committed immediately (prefs, savedJson and cloud),
+     * because there is no global Save any more.
+     */
     fun deleteRoutine(id: String): Boolean {
         val removed = routineList.removeAll { it.id == id }
-        if (removed) normalizeActive()
-        return removed
+        if (!removed) return false
+        normalizeActive()
+        commitDelete(id)
+        return true
+    }
+
+    private fun commitDelete(id: String) {
+        val owner = loadedFor ?: return
+        val oldSaved = parseRoutines(savedJson)
+        if (oldSaved.none { it.id == id }) return // never saved: nothing stored locally or in the cloud
+
+        val newSaved = oldSaved.filter { it.id != id }
+        val oldIndex = oldSaved.withIndex().associate { it.value.id to it.index }
+        // Routines after the deleted one shift up; re-push only those so "order" stays consistent.
+        val shifted = newSaved.withIndex()
+            .filter { (i, r) -> oldIndex[r.id] != i }
+            .map { it.value.id }
+            .toSet()
+
+        val json = toJson(newSaved)
+        savedJson = json
+        prefsRef?.edit()?.putString(routinesKey(owner), json)?.apply()
+
+        CloudSync.pushRoutines(owner, newSaved, listOf(id), activeId, onlyIds = shifted)
     }
 
     fun addWorkout(workout: Workout): Boolean {
@@ -200,6 +226,62 @@ object RoutineStore {
         normalizeActive()
     }
 
+    /** True if the routine is new (not in savedJson) or differs from its saved version. */
+    fun isDirty(id: String): Boolean {
+        val local = routineList.firstOrNull { it.id == id } ?: return false
+        val saved = parseRoutines(savedJson).firstOrNull { it.id == id } ?: return true
+        return routineToJson(local).toString() != routineToJson(saved).toString()
+    }
+
+    /**
+     * Saves ONLY this routine into savedJson/prefs and pushes only it (plus any routine whose
+     * "order" index changed). Other routines' unsaved edits stay unsaved; nothing is deleted.
+     */
+    fun saveRoutine(context: Context, id: String): Boolean {
+        val owner = loadedFor ?: return false
+        val local = routineList.firstOrNull { it.id == id } ?: return false
+        if (local.workouts.isEmpty()) return false
+
+        val oldSaved = parseRoutines(savedJson)
+        val savedById = oldSaved.associateBy { it.id }
+        val snapshot = Routine(local.name, local.workouts.toMutableList(), local.id)
+
+        // Saved list follows the on-screen order; unsaved routines are left out.
+        val newSaved = mutableListOf<Routine>()
+        routineList.forEach { r ->
+            if (r.id == id) newSaved.add(snapshot)
+            else savedById[r.id]?.let { newSaved.add(it) }
+        }
+        // Saved routines that are not in memory (e.g. added from another device) are kept.
+        oldSaved.forEach { r -> if (newSaved.none { it.id == r.id }) newSaved.add(r) }
+
+        val oldIndex = oldSaved.withIndex().associate { it.value.id to it.index }
+        val changed = newSaved.withIndex()
+            .filter { (i, r) -> r.id == id || oldIndex[r.id] != i }
+            .map { it.value.id }
+            .toSet()
+
+        val json = toJson(newSaved)
+        savedJson = json
+        prefs(context).edit().putString(routinesKey(owner), json).apply()
+
+        CloudSync.pushRoutines(owner, newSaved, emptyList(), activeId, onlyIds = changed)
+        return true
+    }
+
+    /** New routine: removed. Existing routine: reverted to its saved version. Others untouched. */
+    fun cancelRoutine(id: String) {
+        val index = routineList.indexOfFirst { it.id == id }
+        if (index == -1) return
+        val saved = parseRoutines(savedJson).firstOrNull { it.id == id }
+        if (saved == null) {
+            routineList.removeAt(index)
+            normalizeActive()
+        } else {
+            routineList[index] = saved
+        }
+    }
+
     fun savedForCloud(): Pair<List<Routine>, String?> {
         val owner = loadedFor ?: return Pair(emptyList(), null)
         val saved = parseRoutines(savedJson)
@@ -214,17 +296,32 @@ object RoutineStore {
 
         val cloudJson = json ?: toJson(emptyList())
 
-        val dirty = toJson(routineList) != toJson(parseRoutines(savedJson))
+        // Per-routine guard: only routines that are new or edited since the last save are protected.
+        // Must be computed BEFORE savedJson is overwritten below.
+        val dirtyIds = routineList.filter { isDirty(it.id) }.map { it.id }.toSet()
 
         val edit = p.edit().putString(routinesKey(owner), cloudJson)
         if (activeId == null) edit.remove(activeKey(owner)) else edit.putString(activeKey(owner), activeId)
         edit.apply()
         savedJson = cloudJson
 
-        if (!dirty) {
+        if (dirtyIds.isEmpty()) {
             routineList.clear()
             routineList.addAll(parseRoutines(cloudJson))
             this.activeId = activeId
+            withoutCloudPush { normalizeActive() }
+        } else {
+            val localById = routineList.associateBy { it.id }
+            val merged = mutableListOf<Routine>()
+            parseRoutines(cloudJson).forEach { c ->
+                merged.add(if (c.id in dirtyIds) localById.getValue(c.id) else c)
+            }
+            // New, unsaved local routines are not in the cloud: keep them.
+            routineList
+                .filter { it.id in dirtyIds && merged.none { m -> m.id == it.id } }
+                .forEach { merged.add(it) }
+            routineList.clear()
+            routineList.addAll(merged)
             withoutCloudPush { normalizeActive() }
         }
     }
@@ -257,27 +354,27 @@ object RoutineStore {
         if (!suppressCloudPush) CloudSync.pushActive(owner, id)
     }
 
-    private fun toJson(routines: List<Routine>): String {
-        val routineArr = JSONArray()
-        routines.forEach { r ->
-            val workoutArr = JSONArray()
-            r.workouts.forEach {
-                workoutArr.put(
-                    JSONObject()
-                        .put("name", it.name)
-                        .put("muscleGroup", it.muscleGroup)
-                        .put("sets", it.sets)
-                        .put("reps", it.reps)
-                        .put("level", it.level)
-                )
-            }
-            routineArr.put(
+    private fun routineToJson(r: Routine): JSONObject {
+        val workoutArr = JSONArray()
+        r.workouts.forEach {
+            workoutArr.put(
                 JSONObject()
-                    .put("id", r.id)
-                    .put("name", r.name)
-                    .put("workouts", workoutArr)
+                    .put("name", it.name)
+                    .put("muscleGroup", it.muscleGroup)
+                    .put("sets", it.sets)
+                    .put("reps", it.reps)
+                    .put("level", it.level)
             )
         }
+        return JSONObject()
+            .put("id", r.id)
+            .put("name", r.name)
+            .put("workouts", workoutArr)
+    }
+
+    private fun toJson(routines: List<Routine>): String {
+        val routineArr = JSONArray()
+        routines.forEach { routineArr.put(routineToJson(it)) }
         return JSONObject().put("routines", routineArr).toString()
     }
 
