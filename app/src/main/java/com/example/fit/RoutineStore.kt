@@ -153,13 +153,23 @@ object RoutineStore {
     }
 
     fun removeWorkout(name: String): Boolean {
-        val routine = current ?: return false
+        val id = current?.id ?: return false
+        return removeWorkout(id, name)
+    }
+
+    fun removeWorkout(routineId: String, name: String): Boolean {
+        val routine = routineList.firstOrNull { it.id == routineId } ?: return false
         return routine.workouts.removeAll { it.name == name }
     }
 
     fun updateWorkout(name: String, sets: Int, reps: String): Boolean {
+        val id = current?.id ?: return false
+        return updateWorkout(id, name, sets, reps)
+    }
+
+    fun updateWorkout(routineId: String, name: String, sets: Int, reps: String): Boolean {
         if (sets < 1) return false
-        val routine = current ?: return false
+        val routine = routineList.firstOrNull { it.id == routineId } ?: return false
         val index = routine.workouts.indexOfFirst { it.name == name }
         if (index == -1) return false
         routine.workouts[index] = routine.workouts[index].copy(sets = sets, reps = reps)

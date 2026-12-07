@@ -85,6 +85,7 @@ class userSettings : AppCompatActivity() {
             goToLogin()
             return
         }
+        findViewById<ImageView>(R.id.imgProfile)?.let { ProfilePhoto.load(it) }
         loadProfile()
     }
 
@@ -146,10 +147,6 @@ class userSettings : AppCompatActivity() {
                 applyLoaded(etBirthday, birthday)
 
                 applyLoaded(etContactNumber, doc.getString("contact").orEmpty())
-
-                PhotoCodec.fromBase64(doc.getString("photoBase64"))?.let { bmp ->
-                    findViewById<ImageView>(R.id.imgProfile)?.setImageBitmap(bmp)
-                }
             }
             .addOnFailureListener { e ->
                 if (seq != loadSeq) return@addOnFailureListener

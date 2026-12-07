@@ -68,7 +68,7 @@
 
     <EditText
         android:id="@+id/edtReps"
-        android:layout_width="55dp"
+        android:layout_width="80dp"
         android:layout_height="45dp"
         android:layout_marginStart="8dp"
         android:gravity="center"
