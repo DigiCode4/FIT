@@ -112,6 +112,23 @@
             android:popupBackground="#2A3238" />
     </LinearLayout>
 
+    <!-- Counter: workouts added to the current routine -->
+    <TextView
+        android:id="@+id/tvAddedCount"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="20dp"
+        android:layout_marginTop="12dp"
+        android:background="#1F3A40"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="6dp"
+        android:text="0 workouts added"
+        android:textColor="#7FE8E8"
+        android:textSize="13sp"
+        android:textStyle="bold"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/filterRow" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvMuscleGroups"
         android:layout_width="0dp"
@@ -124,7 +141,7 @@
         app:layout_constraintBottom_toTopOf="@id/bottomNav"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/filterRow" />
+        app:layout_constraintTop_toBottomOf="@id/tvAddedCount" />
 
     <TextView
         android:id="@+id/tvNoResults"
