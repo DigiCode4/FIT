@@ -7,7 +7,12 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import java.math.BigDecimal
 
+// Dialog-style screen for entering and saving weight and height.
 class addMeasure : AppCompatActivity() {
+
+    // ---------- Lifecycle ----------
+
+    // Wires the buttons, prefills current values, then validates and saves input.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_add_measure)
@@ -42,7 +47,9 @@ class addMeasure : AppCompatActivity() {
         }
     }
 
-    /** Fills the current weight/height into EMPTY fields only; failures are ignored (fields stay empty). */
+    // ---------- UI helpers ----------
+
+    // Fills empty fields from the profile; on failure they stay empty.
     private fun prefillFromProfile(etWeight: EditText, etHeight: EditText) {
         FitRepo.loadProfile()
             .addOnSuccessListener { doc ->
@@ -50,15 +57,18 @@ class addMeasure : AppCompatActivity() {
                 prefill(etWeight, doc.getDouble("weight"))
                 prefill(etHeight, doc.getDouble("height"))
             }
-            .addOnFailureListener { /* leave the fields empty */ }
+            .addOnFailureListener { }
     }
 
+    // Writes only into an empty field, never overwriting what the user typed.
     private fun prefill(field: EditText, value: Double?) {
-        if (value == null || !field.text.isNullOrEmpty()) return // never overwrite what the user typed
+        if (value == null || !field.text.isNullOrEmpty()) return
         field.setText(plain(value))
         field.setSelection(field.text.length)
     }
 
-    // 70.0 -> "70", 70.5 -> "70.5"
+    // ---------- Data helpers ----------
+
+    // Formats a number without trailing zeros (70.0 -> "70", 70.5 -> "70.5").
     private fun plain(v: Double): String = BigDecimal.valueOf(v).stripTrailingZeros().toPlainString()
 }

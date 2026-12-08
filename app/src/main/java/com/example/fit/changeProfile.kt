@@ -9,10 +9,14 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 
+// Dialog-style screen for picking or taking a new profile picture.
 class changeProfile : AppCompatActivity() {
 
-    private var selected: Bitmap? = null
+    // ---------- Properties ----------
 
+    // Photo picked or taken but not yet saved.
+    private var selected: Bitmap? = null
+    // Launches the photo picker and previews the chosen image.
     private val pickImage = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
             val bmp = PhotoCodec.fromUri(this, uri)
@@ -20,10 +24,14 @@ class changeProfile : AppCompatActivity() {
         }
     }
 
+    // Launches the camera and previews the returned thumbnail.
     private val takePhoto = registerForActivityResult(ActivityResultContracts.TakePicturePreview()) { bmp ->
         if (bmp != null) setPhoto(bmp)
     }
 
+    // ---------- Lifecycle ----------
+
+    // Shows the current photo and wires the pick, camera, cancel and save buttons.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_change_profile)
@@ -67,10 +75,14 @@ class changeProfile : AppCompatActivity() {
         }
     }
 
+    // ---------- Rendering ----------
+
+    // Stores the new selection and previews it.
     private fun setPhoto(bmp: Bitmap) {
         selected = bmp
         findViewById<ImageView>(R.id.imgProfilePreview).setImageBitmap(bmp)
     }
 
+    // Shows a long toast message.
     private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
 }
