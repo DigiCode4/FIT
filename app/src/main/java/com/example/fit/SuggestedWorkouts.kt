@@ -175,13 +175,11 @@ class SuggestedWorkouts : AppCompatActivity() {
         updateAddedCount()
     }
 
-    // Shows how many workouts the active routine holds.
     private fun updateAddedCount() {
         val count = RoutineStore.current?.workouts?.size ?: 0
         tvAddedCount.text = if (count == 1) "1 workout added" else "$count workouts added"
     }
 
-    // Filters the catalog by the selected level and shows it grouped by muscle.
     private fun applyFilter() {
         if (!loaded) return
 
@@ -197,7 +195,6 @@ class SuggestedWorkouts : AppCompatActivity() {
         tvNoResults.visibility = if (sections.isEmpty()) View.VISIBLE else View.GONE
     }
 
-    // Replaces spinner items while keeping the previous selection when it still exists.
     private fun setSpinnerItems(spinner: Spinner, items: List<String>) {
         val previous = spinner.selectedItem as? String
         spinner.adapter = darkAdapter(items)
@@ -205,7 +202,6 @@ class SuggestedWorkouts : AppCompatActivity() {
         if (index >= 0) spinner.setSelection(index)
     }
 
-    // Builds a spinner adapter with white text on the dark theme.
     private fun darkAdapter(items: List<String>): ArrayAdapter<String> =
         object : ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, items) {
             init {
@@ -225,39 +221,28 @@ class SuggestedWorkouts : AppCompatActivity() {
                 }
         }
 
-    // ---------- Nested classes ----------
 
-    // Lists muscle groups that expand into workout cards with how-to details.
     private class GroupAdapter(
         private val onAdd: (Workout) -> Unit
     ) : RecyclerView.Adapter<GroupAdapter.VH>() {
 
-        // ---------- State ----------
 
-        // Sections currently shown.
         private var items: List<MuscleGroupSection> = emptyList()
 
-        // Names of muscle groups whose workout list is open.
         private val expandedGroups = mutableSetOf<String>()
-        // Names of workouts whose how-to details are open.
         private val expandedDetails = mutableSetOf<String>()
 
-        // ---------- Binding ----------
 
-        // Replaces the sections and redraws the list.
         fun submit(list: List<MuscleGroupSection>) {
             items = list
             notifyDataSetChanged()
         }
 
-        // Inflates a muscle group row.
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH =
             VH(LayoutInflater.from(parent.context).inflate(R.layout.item_muscle_group, parent, false))
 
-        // Returns the number of sections.
         override fun getItemCount() = items.size
 
-        // Fills a group row and wires its show/hide toggle.
         override fun onBindViewHolder(holder: VH, position: Int) {
             val section = items[position]
             val n = section.workouts.size
@@ -275,7 +260,6 @@ class SuggestedWorkouts : AppCompatActivity() {
             }
         }
 
-        // Shows or hides a group's workout cards based on its expanded state.
         private fun bindExpansion(holder: VH, section: MuscleGroupSection) {
             val open = section.name in expandedGroups
             holder.toggle.text = if (open) "Hide List" else "Show List"
@@ -294,7 +278,7 @@ class SuggestedWorkouts : AppCompatActivity() {
             }
         }
 
-        // Fills one workout card and wires its details toggle and add button.
+
         private fun bindExercise(card: View, w: Workout) {
             val name: TextView = card.findViewById(R.id.tvWorkoutName)
             val toggle: Button = card.findViewById(R.id.btnToggle)
@@ -327,9 +311,7 @@ class SuggestedWorkouts : AppCompatActivity() {
             add.setOnClickListener { onAdd(w) }
         }
 
-        // ---------- Exercise guides ----------
 
-        // How-to steps per exercise; add an entry for every new catalog exercise.
         private val WORKOUT_GUIDES = mapOf(
             "Push-Ups" to "1. Start in a high plank, hands just wider than shoulders.\n2. Keep your body in a straight line from head to heels.\n3. Lower your chest to just above the floor.\n4. Press back up without letting your hips sag.",
             "Dumbbell Bench Press" to "1. Lie on a bench with a dumbbell in each hand at chest level.\n2. Press the weights up until your arms are straight.\n3. Lower slowly until elbows are about level with your torso.\n4. Keep your feet flat and shoulder blades pinched.",
@@ -353,13 +335,10 @@ class SuggestedWorkouts : AppCompatActivity() {
             "Ab Wheel Rollout" to "1. Kneel with the wheel under your shoulders and brace your core.\n2. Roll forward slowly, keeping your back flat.\n3. Go as far as you can without your hips sagging.\n4. Pull back to the start using your abs, not your hips."
         )
 
-        // Returns the how-to text for an exercise, or a fallback message.
         private fun howTo(name: String): String =
             WORKOUT_GUIDES[name] ?: "No instructions available for this exercise yet."
 
-        // ---------- View holder ----------
 
-        // Holds the views of one muscle group row.
         class VH(view: View) : RecyclerView.ViewHolder(view) {
             val name: TextView = view.findViewById(R.id.txtMuscleGroup)
             val count: TextView = view.findViewById(R.id.txtExerciseCount)

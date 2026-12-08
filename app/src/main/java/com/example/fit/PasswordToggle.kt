@@ -5,12 +5,10 @@ import android.text.method.PasswordTransformationMethod
 import android.widget.EditText
 import android.widget.ImageView
 
-// Show/hide toggle for a password field; keeps the text, focus and cursor position.
+
 object PasswordToggle {
 
-    // ---------- Setup ----------
 
-    // Starts the field hidden and flips visibility on each tap of the toggle.
     fun attach(editText: EditText, toggle: ImageView) {
         apply(editText, toggle, visible = false)
         toggle.setOnClickListener {
@@ -19,9 +17,6 @@ object PasswordToggle {
         }
     }
 
-    // ---------- Helpers ----------
-
-    // Sets visibility and icon, restoring the cursor that the change resets.
     private fun apply(editText: EditText, toggle: ImageView, visible: Boolean) {
         val end = editText.selectionEnd
         editText.transformationMethod =

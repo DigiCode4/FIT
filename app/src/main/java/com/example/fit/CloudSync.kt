@@ -20,36 +20,24 @@ import org.json.JSONObject
 import java.util.concurrent.CopyOnWriteArrayList
 
 
-// Syncs routines, streaks and today's progress between local stores and Firestore.
 object CloudSync {
-    // ---------- State ----------
 
-    // Log tag for sync warnings.
     private const val TAG = "CloudSync"
 
-    // Callbacks run on the main thread after cloud data is applied.
     private val listeners = CopyOnWriteArrayList<() -> Unit>()
-    // Posts work to the main thread.
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    // User id whose cloud data was fully pulled; blocks repeat pulls.
     private var pulledFor: String? = null
-    // User id with a pull in progress; blocks overlapping pulls.
     private var inFlightFor: String? = null
 
-    // ---------- Listeners ----------
-
-    // Registers a callback for when cloud data changes local state.
     fun addListener(l: () -> Unit) {
         listeners.add(l)
     }
 
-    // Unregisters a change callback.
     fun removeListener(l: () -> Unit) {
         listeners.remove(l)
     }
 
-    // Runs every listener on the main thread, logging any that throw.
     private fun notifyChanged() {
         onMain {
             for (l in listeners) {
@@ -62,9 +50,7 @@ object CloudSync {
         }
     }
 
-    // ---------- Pull ----------
 
-    // Starts a one-time server pull for the signed-in user unless done or running.
     fun pullIfNeeded(context: Context) {
         val appContext = context.applicationContext
         onMain {
@@ -86,7 +72,6 @@ object CloudSync {
         }
     }
 
-    // First sync uploads local data; later syncs fetch routines, streak and today together.
     private fun onUserDoc(context: Context, uid: String, doc: DocumentSnapshot) {
         try {
             if (signedInUid() != uid) {
@@ -122,7 +107,6 @@ object CloudSync {
         }
     }
 
-    // Applies pulled data, backfills what the cloud lacks; partial failures retry next load.
     private fun onPulled(
         context: Context,
         uid: String,
@@ -204,7 +188,6 @@ object CloudSync {
         }
     }
 
-    // Uploads local streak and today's checks that the cloud never received.
     private fun backfill(
         uid: String,
         streakByDay: Map<String, List<String>>,
@@ -223,7 +206,6 @@ object CloudSync {
         }
     }
 
-    // Converts a Firestore map field into string keys with non-empty string lists.
     private fun toListMap(raw: Any?): Map<String, List<String>> {
         val result = LinkedHashMap<String, List<String>>()
         val map = raw as? Map<*, *> ?: return result
@@ -235,7 +217,6 @@ object CloudSync {
         return result
     }
 
-    // Builds RoutineStore JSON from routine documents, skipping malformed entries.
     private fun buildJson(docs: List<DocumentSnapshot>): String {
         val routineArr = JSONArray()
         for (doc in docs) {
@@ -268,9 +249,7 @@ object CloudSync {
         return JSONObject().put("routines", routineArr).toString()
     }
 
-    // ---------- Push ----------
 
-    // Writes routines in one batch; onlyIds limits writes but "order" stays the list index.
     fun pushRoutines(
         uid: String,
         routines: List<Routine>,
@@ -328,7 +307,6 @@ object CloudSync {
         }
     }
 
-    // Writes the active routine id, deleting the field when null.
     fun pushActive(uid: String, activeId: String?) {
         try {
             if (signedInUid() != uid) return
@@ -343,7 +321,7 @@ object CloudSync {
         }
     }
 
-    // Writes today's checked exercises for one routine; an empty list deletes its entry.
+
     fun pushChecked(uid: String, date: String, routineId: String, names: List<String>) {
         try {
             if (signedInUid() != uid || date.isBlank() || routineId.isBlank()) return
@@ -359,7 +337,6 @@ object CloudSync {
         }
     }
 
-    // Writes one day's completed routine ids; an empty list deletes that day.
     fun pushStreakDay(uid: String, date: String, ids: List<String>) {
         try {
             if (signedInUid() != uid || date.isBlank()) return
@@ -375,7 +352,6 @@ object CloudSync {
         }
     }
 
-    // Adds merged streak and checked-exercise writes to a batch when there is data.
     private fun addLocalExtras(
         batch: WriteBatch,
         userRef: DocumentReference,
@@ -399,24 +375,19 @@ object CloudSync {
         }
     }
 
-    // ---------- Helpers ----------
 
-    // Returns the Firestore document for a user.
     private fun userRef(uid: String) = FirebaseFirestore.getInstance().collection("users").document(uid)
 
-    // Returns the signed-in user's id, or null if none or auth fails.
     private fun signedInUid(): String? = try {
         FirebaseAuth.getInstance().currentUser?.uid
     } catch (e: Exception) {
         null
     }
 
-    // Clears the in-flight marker if it belongs to this user.
     private fun release(uid: String) {
         if (inFlightFor == uid) inFlightFor = null
     }
 
-    // Runs the block now on the main thread, or posts it there.
     private fun onMain(block: () -> Unit) {
         if (Looper.myLooper() == Looper.getMainLooper()) block() else mainHandler.post(block)
     }
