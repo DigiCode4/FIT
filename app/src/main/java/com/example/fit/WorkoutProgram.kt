@@ -20,15 +20,14 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.firebase.auth.FirebaseAuth
 
-// Screen that lists routines as expandable cards for creating, editing and deleting them.
+
 class WorkoutProgram : AppCompatActivity() {
 
-    // ---------- Properties ----------
 
     private lateinit var cardEmpty: View
     private lateinit var rvRoutines: RecyclerView
 
-    // Routine card adapter; "add suggested" first activates the routine it targets.
+
     private val adapter = RoutineAdapter(
         onSetActive = { id ->
             RoutineStore.setActive(id)
@@ -44,9 +43,7 @@ class WorkoutProgram : AppCompatActivity() {
         onCancel = { routine -> confirmCancel(routine) }
     )
 
-    // ---------- Lifecycle ----------
 
-    // Redirects signed-out users, loads routines and wires the list and create button.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -76,7 +73,7 @@ class WorkoutProgram : AppCompatActivity() {
         BottomNav.setup(this, WorkoutProgram::class.java)
     }
 
-    // Reloads the header profile photo and redraws the routine list.
+
     override fun onResume() {
         super.onResume()
         if (isFinishing) return
@@ -84,9 +81,7 @@ class WorkoutProgram : AppCompatActivity() {
         if (::cardEmpty.isInitialized) render()
     }
 
-    // ---------- User actions ----------
 
-    // Opens the name dialog and adds a new routine card instead of replacing one.
     private fun showCreateDialog() {
         CreateRoutine(this) { name ->
             RoutineStore.create(name)
@@ -94,10 +89,11 @@ class WorkoutProgram : AppCompatActivity() {
         }.show()
     }
 
-    // Saves one routine if it has at least one workout, then redraws.
+
     private fun saveRoutine(routine: Routine) {
         if (routine.workouts.isEmpty()) {
-            Toast.makeText(this, "\"${routine.name}\" needs at least 1 workout", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "\"${routine.name}\" needs at least 1 workout", Toast.LENGTH_SHORT)
+                .show()
             return
         }
         if (RoutineStore.saveRoutine(this, routine.id)) {
@@ -106,7 +102,7 @@ class WorkoutProgram : AppCompatActivity() {
         render()
     }
 
-    // Asks before discarding a routine's unsaved changes.
+
     private fun confirmCancel(routine: Routine) {
         AlertDialog.Builder(this)
             .setTitle("Discard changes?")
@@ -119,7 +115,7 @@ class WorkoutProgram : AppCompatActivity() {
             .show()
     }
 
-    // Asks before permanently deleting a routine.
+
     private fun confirmDelete(routine: Routine) {
         AlertDialog.Builder(this)
             .setTitle("Delete \"${routine.name}\"?")
@@ -132,9 +128,7 @@ class WorkoutProgram : AppCompatActivity() {
             .show()
     }
 
-    // ---------- Rendering ----------
 
-    // Shows the empty card or the routine list and refreshes the adapter.
     private fun render() {
         val routines = RoutineStore.routines
         val hasAny = routines.isNotEmpty()
@@ -143,9 +137,7 @@ class WorkoutProgram : AppCompatActivity() {
         adapter.submit(routines, RoutineStore.current?.id)
     }
 
-    // ---------- Nested classes ----------
 
-    // Shows each routine as an expandable card with editable workouts and Save/Cancel.
     private class RoutineAdapter(
         private val onSetActive: (String) -> Unit,
         private val onAddSuggested: (String) -> Unit,
@@ -155,21 +147,17 @@ class WorkoutProgram : AppCompatActivity() {
         private val onCancel: (Routine) -> Unit
     ) : RecyclerView.Adapter<RoutineAdapter.VH>() {
 
-        // ---------- State ----------
 
-        // Routines currently shown.
         private var items: List<Routine> = emptyList()
-        // Id of the active routine, for the status label.
+
         private var activeId: String? = null
 
-        // Ids of expanded cards; survives notifyDataSetChanged().
+
         private val expanded = mutableSetOf<String>()
-        // Ids already seen, so a default open state is picked only on first appearance.
+
         private val known = mutableSetOf<String>()
 
-        // ---------- Binding ----------
 
-        // Updates the list; new unsaved routines start expanded, stored ones collapsed.
         @SuppressLint("NotifyDataSetChanged")
         fun submit(list: List<Routine>, active: String?) {
             val ids = list.map { it.id }.toSet()
@@ -183,9 +171,12 @@ class WorkoutProgram : AppCompatActivity() {
             notifyDataSetChanged()
         }
 
-        // Inflates a card and wires its buttons; name and chevron toggle UI-only expansion.
+
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
-            val h = VH(LayoutInflater.from(parent.context).inflate(R.layout.item_routine_workout, parent, false))
+            val h = VH(
+                LayoutInflater.from(parent.context)
+                    .inflate(R.layout.item_routine_workout, parent, false)
+            )
 
             h.status.setOnClickListener {
                 val pos = h.bindingAdapterPosition
@@ -222,10 +213,10 @@ class WorkoutProgram : AppCompatActivity() {
             return h
         }
 
-        // Returns the number of routines.
+
         override fun getItemCount() = items.size
 
-        // Fills a card's name, active status, workouts and expanded state.
+
         override fun onBindViewHolder(holder: VH, position: Int) {
             val routine = items[position]
             val isActive = routine.id == activeId
@@ -238,7 +229,7 @@ class WorkoutProgram : AppCompatActivity() {
             applyState(holder, routine)
         }
 
-        // Applies expanded or collapsed state, the empty hint and the Save/Cancel row.
+
         private fun applyState(holder: VH, routine: Routine) {
             val open = routine.id in expanded
             holder.body.visibility = if (open) View.VISIBLE else View.GONE
@@ -248,12 +239,13 @@ class WorkoutProgram : AppCompatActivity() {
             refreshActions(holder, routine)
         }
 
-        // Shows Save/Cancel only while the routine has unsaved changes.
+
         private fun refreshActions(holder: VH, routine: Routine) {
-            holder.actions.visibility = if (RoutineStore.isDirty(routine.id)) View.VISIBLE else View.GONE
+            holder.actions.visibility =
+                if (RoutineStore.isDirty(routine.id)) View.VISIBLE else View.GONE
         }
 
-        // Builds editable workout cards; fields fill before watchers, edits keep input focus.
+
         private fun bindExercises(holder: VH, routine: Routine) {
             val container = holder.container
             container.removeAllViews()
@@ -277,7 +269,8 @@ class WorkoutProgram : AppCompatActivity() {
                         return@afterChanged
                     }
                     edtSets.error = null
-                    val live = routine.workouts.firstOrNull { it.name == w.name } ?: return@afterChanged
+                    val live =
+                        routine.workouts.firstOrNull { it.name == w.name } ?: return@afterChanged
                     RoutineStore.updateWorkout(routine.id, w.name, n, live.reps)
                     refreshActions(holder, routine)
                 }
@@ -289,7 +282,8 @@ class WorkoutProgram : AppCompatActivity() {
                         return@afterChanged
                     }
                     edtReps.error = null
-                    val live = routine.workouts.firstOrNull { it.name == w.name } ?: return@afterChanged
+                    val live =
+                        routine.workouts.firstOrNull { it.name == w.name } ?: return@afterChanged
                     RoutineStore.updateWorkout(routine.id, w.name, live.sets, r)
                     refreshActions(holder, routine)
                 }
@@ -303,9 +297,6 @@ class WorkoutProgram : AppCompatActivity() {
             }
         }
 
-        // ---------- View holder ----------
-
-        // Holds the views of one routine card.
         class VH(view: View) : RecyclerView.ViewHolder(view) {
             val name: TextView = view.findViewById(R.id.tvRoutineName)
             val status: TextView = view.findViewById(R.id.tvRoutineStatus)
@@ -322,7 +313,6 @@ class WorkoutProgram : AppCompatActivity() {
     }
 }
 
-// Runs the block after each text change; file-level so the nested adapter can call it.
 private fun EditText.afterChanged(block: (String) -> Unit) {
     addTextChangedListener(object : TextWatcher {
         override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}

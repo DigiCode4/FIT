@@ -15,12 +15,10 @@ import java.lang.ref.WeakReference
 import java.util.WeakHashMap
 import kotlin.math.min
 
-// Loads, caches and displays the signed-in user's round profile photo.
+
 object ProfilePhoto {
 
-    // ---------- State ----------
 
-    // Log tag.
     private const val TAG = "ProfilePhoto"
     private var cachedUid: String? = null
     private var cachedBitmap: Bitmap? = null
@@ -80,7 +78,8 @@ object ProfilePhoto {
                         if (stillPending) pending.remove(uid)
                         if (!stillPending || currentUid() != uid) return@addOnSuccessListener
 
-                        val bmp = PhotoCodec.fromBase64(doc.getString("photoBase64"))?.let { square(it) }
+                        val bmp =
+                            PhotoCodec.fromBase64(doc.getString("photoBase64"))?.let { square(it) }
                         cachedUid = uid
                         cachedBitmap = bmp
 

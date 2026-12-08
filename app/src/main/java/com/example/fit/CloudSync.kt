@@ -99,7 +99,17 @@ object CloudSync {
 
             Tasks.whenAllComplete(routinesTask, streakTask, daysTask)
                 .addOnCompleteListener {
-                    onMain { onPulled(context, uid, activeId, date, routinesTask, streakTask, daysTask) }
+                    onMain {
+                        onPulled(
+                            context,
+                            uid,
+                            activeId,
+                            date,
+                            routinesTask,
+                            streakTask,
+                            daysTask
+                        )
+                    }
                 }
         } catch (e: Exception) {
             Log.w(TAG, "onUserDoc failed", e)
@@ -163,7 +173,11 @@ object CloudSync {
             if (daysDoc != null) {
                 try {
                     if (daysDoc.exists()) {
-                        ProgressStore.applyCloudToday(context, date, toListMap(daysDoc.get("checked")))
+                        ProgressStore.applyCloudToday(
+                            context,
+                            date,
+                            toListMap(daysDoc.get("checked"))
+                        )
                         applied = true
                     } else {
                         checkedBackfill = ProgressStore.exportToday(context)
@@ -376,7 +390,8 @@ object CloudSync {
     }
 
 
-    private fun userRef(uid: String) = FirebaseFirestore.getInstance().collection("users").document(uid)
+    private fun userRef(uid: String) =
+        FirebaseFirestore.getInstance().collection("users").document(uid)
 
     private fun signedInUid(): String? = try {
         FirebaseAuth.getInstance().currentUser?.uid

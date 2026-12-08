@@ -15,16 +15,13 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 
-// Login screen that skips to the dashboard when already signed in.
+
 class MainActivity : AppCompatActivity() {
 
-    // ---------- Properties ----------
 
     private val auth = FirebaseAuth.getInstance()
 
-    // ---------- Lifecycle ----------
 
-    // Skips ahead if signed in; else wires the login and register buttons.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -65,7 +62,8 @@ class MainActivity : AppCompatActivity() {
                     } else {
                         Log.w(TAG, "signInWithEmailAndPassword failed", task.exception)
                         etPassword.text.clear()
-                        Toast.makeText(this, loginErrorMessage(task.exception), Toast.LENGTH_LONG).show()
+                        Toast.makeText(this, loginErrorMessage(task.exception), Toast.LENGTH_LONG)
+                            .show()
                     }
                 }
         }
@@ -75,36 +73,35 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // ---------- Navigation ----------
 
-    // Opens the dashboard and closes the login screen.
     private fun goToDashboard() {
         startActivity(Intent(this, Dashboard::class.java))
         finish()
     }
 
-    // ---------- Data helpers ----------
 
-    // Turns a sign-in exception into a message for the user.
     private fun loginErrorMessage(e: Exception?): String = when {
         e is FirebaseNetworkException ->
             "No internet connection. Check your network and try again."
+
         e is FirebaseTooManyRequestsException ->
             "Too many attempts. Please wait a while and try again."
+
         e is FirebaseAuthInvalidCredentialsException ->
             "Incorrect email or password."
+
         e is FirebaseAuthException && e.errorCode == "ERROR_USER_DISABLED" ->
             "This account has been disabled."
+
         e is FirebaseAuthException && e.errorCode == "ERROR_USER_NOT_FOUND" ->
             "Incorrect email or password."
+
         else -> e?.message ?: "Login failed"
     }
 
-    // ---------- Constants ----------
 
-    // Holds the log tag.
     companion object {
-        // Log tag for this screen.
+
         private const val TAG = "Login"
     }
 }

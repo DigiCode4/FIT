@@ -16,10 +16,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.auth.FirebaseAuth
 
-// Home screen showing the active routine's checklist, progress and streak.
+
 class Dashboard : AppCompatActivity() {
 
-    // ---------- Properties ----------
 
     private lateinit var tvWorkoutDay: TextView
     private lateinit var btnPrevDay: ImageView
@@ -30,14 +29,12 @@ class Dashboard : AppCompatActivity() {
     private lateinit var ivFlame: ImageView
     private lateinit var tvStreakCount: TextView
 
-    // Re-renders the screen when cloud data arrives.
+
     private val cloudListener: () -> Unit = {
         if (!isFinishing && ::exerciseTable.isInitialized) render()
     }
 
-    // ---------- Lifecycle ----------
 
-    // Redirects signed-out users, loads routines and wires the views.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -74,13 +71,13 @@ class Dashboard : AppCompatActivity() {
         BottomNav.setup(this, Dashboard::class.java)
     }
 
-    // Starts listening for cloud sync updates.
+
     override fun onStart() {
         super.onStart()
         CloudSync.addListener(cloudListener)
     }
 
-    // Redraws the screen and reloads the profile photo.
+
     override fun onResume() {
         super.onResume()
         if (isFinishing) return
@@ -88,15 +85,13 @@ class Dashboard : AppCompatActivity() {
         ProfilePhoto.load(findViewById(R.id.btnProfile))
     }
 
-    // Stops listening for cloud sync updates.
+
     override fun onStop() {
         super.onStop()
         CloudSync.removeListener(cloudListener)
     }
 
-    // ---------- User actions ----------
 
-    // Moves the active routine forward or back, wrapping around the list.
     private fun switchDay(step: Int) {
         val routines = RoutineStore.routines
         if (routines.size < 2) return
@@ -106,15 +101,13 @@ class Dashboard : AppCompatActivity() {
         render()
     }
 
-    // ---------- Rendering ----------
 
-    // Redraws the routine checklist and the streak.
     private fun render() {
         renderRoutine()
         refreshStreak()
     }
 
-    // Builds the active routine's rows; checkboxes update progress and the streak.
+
     private fun renderRoutine() {
         val routines = RoutineStore.routines
         val routine = RoutineStore.current
@@ -153,7 +146,8 @@ class Dashboard : AppCompatActivity() {
         routine.workouts.forEach { workout ->
             val row = layoutInflater.inflate(R.layout.item_dashboard_exercise, exerciseTable, false)
             row.findViewById<TextView>(R.id.tvExerciseName).text = workout.name
-            row.findViewById<TextView>(R.id.tvExerciseSets).text = "${workout.sets} x ${workout.reps}"
+            row.findViewById<TextView>(R.id.tvExerciseSets).text =
+                "${workout.sets} x ${workout.reps}"
 
             val checkBox = row.findViewById<CheckBox>(R.id.cbExercise)
             checkBox.isChecked = ProgressStore.isDone(this, routine.id, workout.name)
@@ -171,7 +165,7 @@ class Dashboard : AppCompatActivity() {
         }
     }
 
-    // Updates the progress bar and the done counter text.
+
     private fun updateProgress(routine: Routine) {
         val total = routine.workouts.size
         val done = ProgressStore.doneCount(this, routine)
@@ -181,21 +175,21 @@ class Dashboard : AppCompatActivity() {
             if (total > 0 && done >= total) "Workout complete!" else "$done/$total done"
     }
 
-    // Shows the current streak and tints the flame when today is done.
+
     private fun refreshStreak() {
         tvStreakCount.text = StreakStore.currentStreak(this).toString()
         val color = if (StreakStore.isTodayDone(this)) "#00E5FF" else "#6B7280"
         ivFlame.imageTintList = ColorStateList.valueOf(Color.parseColor(color))
     }
 
-    // Shows or hides the progress text and bar.
+
     private fun setProgressVisible(visible: Boolean) {
         val v = if (visible) View.VISIBLE else View.GONE
         tvWorkoutProgress.visibility = v
         pbWorkoutProgress.visibility = v
     }
 
-    // Adds a full-width message row to the exercise table.
+
     private fun addMessageRow(message: String) {
         val text = TextView(this).apply {
             this.text = message
@@ -206,16 +200,17 @@ class Dashboard : AppCompatActivity() {
         val row = TableRow(this)
         row.addView(
             text,
-            TableRow.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            TableRow.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
                 .apply { span = 3 }
         )
         exerciseTable.addView(row)
 
     }
 
-    // ---------- Data helpers ----------
 
-    // True if every workout in the routine is checked off today.
     private fun isComplete(routine: Routine): Boolean {
         val total = routine.workouts.size
         return total > 0 && ProgressStore.doneCount(this, routine) >= total

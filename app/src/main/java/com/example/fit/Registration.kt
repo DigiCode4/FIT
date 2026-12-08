@@ -41,7 +41,10 @@ class Registration : AppCompatActivity() {
         val btnRegister = findViewById<Button>(R.id.btnReg)
 
         PasswordToggle.attach(etPassword, findViewById<ImageButton>(R.id.btnTogglePassw))
-        PasswordToggle.attach(etConfirmPassword, findViewById<ImageButton>(R.id.btnToggleConfirmPassw))
+        PasswordToggle.attach(
+            etConfirmPassword,
+            findViewById<ImageButton>(R.id.btnToggleConfirmPassw)
+        )
 
         attachBirthdayFormatter(etBirthday)
 
@@ -205,7 +208,9 @@ class Registration : AppCompatActivity() {
                         if (i == 2 || i == 4) formatted.append('/')
                         formatted.append(digits[i])
                     }
-                    if (!deleting && (digits.length == 2 || digits.length == 4)) formatted.append('/')
+                    if (!deleting && (digits.length == 2 || digits.length == 4)) formatted.append(
+                        '/'
+                    )
 
                     val result = formatted.toString()
                     if (result != text) s.replace(0, s.length, result)
