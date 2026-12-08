@@ -266,8 +266,7 @@ class SuggestedWorkouts : AppCompatActivity() {
             val name: TextView = card.findViewById(R.id.tvWorkoutName)
             val toggle: Button = card.findViewById(R.id.btnToggle)
             val details: View = card.findViewById(R.id.layoutDetails)
-            val sets: TextView = card.findViewById(R.id.tvSets)
-            val reps: TextView = card.findViewById(R.id.tvReps)
+            val tvHowTo: TextView = card.findViewById(R.id.tvHowTo)
             val muscle: TextView = card.findViewById(R.id.tvMuscleGroup)
             val level: TextView = card.findViewById(R.id.tvLevel)
             val add: Button = card.findViewById(R.id.btnAddWorkout)
@@ -276,8 +275,7 @@ class SuggestedWorkouts : AppCompatActivity() {
             muscle.text = w.muscleGroup
             level.text = w.level
             level.setTextColor(levelColor(w.level))
-            sets.text = w.sets.toString()
-            reps.text = w.reps
+            tvHowTo.text = howTo(w.name)
 
             val open = w.name in expandedDetails
             details.visibility = if (open) View.VISIBLE else View.GONE
@@ -295,5 +293,33 @@ class SuggestedWorkouts : AppCompatActivity() {
             }
             add.setOnClickListener { onAdd(w) }
         }
+
+        // How-to text shown when "Show" is pressed on a suggested workout card.
+// Add a line here whenever a new exercise is added to the catalog.
+        private val WORKOUT_GUIDES = mapOf(
+            "Push-Ups" to "1. Start in a high plank, hands just wider than shoulders.\n2. Keep your body in a straight line from head to heels.\n3. Lower your chest to just above the floor.\n4. Press back up without letting your hips sag.",
+            "Dumbbell Bench Press" to "1. Lie on a bench with a dumbbell in each hand at chest level.\n2. Press the weights up until your arms are straight.\n3. Lower slowly until elbows are about level with your torso.\n4. Keep your feet flat and shoulder blades pinched.",
+            "Barbell Bench Press" to "1. Lie back with eyes under the bar, feet flat, shoulder blades squeezed together.\n2. Grip slightly wider than shoulder width and unrack the bar.\n3. Lower to your mid-chest under control.\n4. Press up and slightly back until arms lock out.",
+            "Incline Bench Press" to "1. Set the bench to a 30-45 degree incline.\n2. Unrack the bar with a grip slightly wider than shoulders.\n3. Lower to your upper chest.\n4. Press straight up, keeping your back against the bench.",
+            "Weighted Dips" to "1. Attach a weight with a dip belt and grip parallel bars.\n2. Lean your torso slightly forward to target the chest.\n3. Lower until your upper arms are parallel to the floor.\n4. Press up to full lockout without swinging.",
+            "Lat Pulldown" to "1. Sit with your thighs secured under the pads, grip the bar wider than shoulders.\n2. Lean back slightly and pull the bar to your upper chest.\n3. Drive your elbows down and back.\n4. Let the bar rise slowly until your arms are fully stretched.",
+            "Pull Ups" to "1. Hang from the bar with an overhand grip, slightly wider than shoulders.\n2. Pull your shoulder blades down, then pull your chin over the bar.\n3. Lower with control to a full hang.\n4. Avoid kipping or swinging.",
+            "Barbell Row" to "1. Hinge at the hips with a flat back, knees slightly bent, bar hanging at arm's length.\n2. Pull the bar to your lower ribs, leading with your elbows.\n3. Squeeze your shoulder blades together at the top.\n4. Lower slowly without rounding your back.",
+            "Weighted Pull Ups" to "1. Attach a weight with a dip belt and hang from the bar.\n2. Start each rep from a full dead hang.\n3. Pull until your chin clears the bar.\n4. Lower slowly; stop if your form breaks down.",
+            "Bodyweight Squats" to "1. Stand with feet shoulder-width apart, toes slightly out.\n2. Push your hips back and bend your knees.\n3. Lower until your thighs are about parallel to the floor.\n4. Drive through your heels to stand, keeping your chest up.",
+            "Barbell Squat" to "1. Set the bar on your upper back, step out, and stand with feet shoulder-width apart.\n2. Brace your core and sit down and back.\n3. Lower until thighs are at least parallel, knees tracking over toes.\n4. Drive up through your mid-foot to standing.",
+            "Pistol Squats" to "1. Stand on one leg with the other extended in front of you.\n2. Push your hips back and lower slowly on the standing leg.\n3. Go as deep as you can while keeping your heel down.\n4. Stand back up with control. Hold a support if you need balance.",
+            "Dumbbell Shoulder Press" to "1. Sit or stand with dumbbells at shoulder height, palms forward.\n2. Press the weights overhead until your arms are straight.\n3. Lower back to shoulder level slowly.\n4. Keep your core tight and avoid arching your lower back.",
+            "Overhead Press" to "1. Hold the bar at collarbone height with a shoulder-width grip.\n2. Squeeze your glutes and brace your core.\n3. Press the bar straight up, moving your head slightly back then through.\n4. Lock out overhead, then lower to your collarbone.",
+            "Handstand Push-Ups" to "1. Kick up into a handstand against a wall, hands shoulder-width apart.\n2. Lower your head toward the floor with control.\n3. Press back up to full arm extension.\n4. Keep your core tight; use a pad under your head for safety.",
+            "Bicep Curls" to "1. Stand holding dumbbells at your sides, palms forward.\n2. Curl the weights up while keeping your elbows pinned to your sides.\n3. Squeeze at the top.\n4. Lower slowly; don't swing your body.",
+            "Tricep Dips" to "1. Place your hands on a bench behind you, legs out in front.\n2. Bend your elbows to lower your body until upper arms are about parallel to the floor.\n3. Keep your elbows pointing back, not flared out.\n4. Press up until your arms are straight.",
+            "Plank" to "1. Rest on your forearms and toes, elbows under shoulders.\n2. Keep your body in a straight line from head to heels.\n3. Squeeze your abs and glutes; don't let your hips sag or pike.\n4. Breathe steadily and hold for the target time.",
+            "Hanging Leg Raises" to "1. Hang from a pull-up bar with arms straight.\n2. Keeping your legs together, raise them until they are parallel to the floor or higher.\n3. Tilt your pelvis up at the top to engage the abs.\n4. Lower slowly without swinging.",
+            "Ab Wheel Rollout" to "1. Kneel with the wheel under your shoulders and brace your core.\n2. Roll forward slowly, keeping your back flat.\n3. Go as far as you can without your hips sagging.\n4. Pull back to the start using your abs, not your hips."
+        )
+
+        private fun howTo(name: String): String =
+            WORKOUT_GUIDES[name] ?: "No instructions available for this exercise yet."
     }
 }
