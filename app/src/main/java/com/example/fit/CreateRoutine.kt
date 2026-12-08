@@ -9,15 +9,15 @@ import android.view.Window
 import android.widget.Button
 import android.widget.EditText
 
-/**
- * Custom dialog that asks for the routine name.
- * Usage: CreateRoutine(this) { name -> ... }.show()
- */
+// Dialog that asks for a routine name; use as CreateRoutine(this) { name -> ... }.show().
 class CreateRoutine(
     context: Context,
     private val onSave: (String) -> Unit
 ) : Dialog(context) {
 
+    // ---------- Lifecycle ----------
+
+    // Sets up the dialog window and wires Save, which requires a name, and Cancel.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestWindowFeature(Window.FEATURE_NO_TITLE)

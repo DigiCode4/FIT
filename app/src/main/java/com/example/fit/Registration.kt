@@ -20,11 +20,17 @@ import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.firestore.FirebaseFirestore
 import java.util.Locale
 
+// Sign-up screen that validates input, creates the account and saves the profile.
 class Registration : AppCompatActivity() {
+
+    // ---------- Properties ----------
 
     private val auth = FirebaseAuth.getInstance()
     private val db = FirebaseFirestore.getInstance()
 
+    // ---------- Lifecycle ----------
+
+    // Wires the form; creates the account and deletes it if the profile save fails.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_registration)
@@ -148,12 +154,37 @@ class Registration : AppCompatActivity() {
         }
     }
 
+    // ---------- Navigation ----------
+
+    // Returns to the login screen.
+    private fun goToLogin() {
+        val intent = Intent(this, MainActivity::class.java)
+        intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        startActivity(intent)
+        finish()
+    }
+
+    // Opens the dashboard and clears the back stack.
+    private fun goToDashboard() {
+        val intent = Intent(this, Dashboard::class.java)
+        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        startActivity(intent)
+        finish()
+    }
+
+    // ---------- UI helpers ----------
+
+    // Auto-inserts MM/DD/YYYY slashes while typing and keeps the cursor in place.
     private fun attachBirthdayFormatter(et: EditText) {
         et.addTextChangedListener(object : TextWatcher {
+            // True while the formatter edits the text, to prevent recursion.
             private var busy = false
+            // True when the current change removes characters.
             private var deleting = false
+            // Digit to drop when the user deletes a slash; -1 if none.
             private var digitToRemove = -1
 
+            // Notes deletions, including a backspace over a slash.
             override fun beforeTextChanged(s: CharSequence, start: Int, count: Int, after: Int) {
                 if (busy) return
                 deleting = after < count
@@ -163,8 +194,10 @@ class Registration : AppCompatActivity() {
                 }
             }
 
+            // Does nothing; required by the interface.
             override fun onTextChanged(s: CharSequence, start: Int, before: Int, count: Int) {}
 
+            // Reformats the digits with slashes and repositions the cursor.
             override fun afterTextChanged(s: Editable) {
                 if (busy) return
                 busy = true
@@ -207,6 +240,12 @@ class Registration : AppCompatActivity() {
         })
     }
 
+    // Shows a long toast message.
+    private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+
+    // ---------- Data helpers ----------
+
+    // Turns an account creation exception into a message for the user.
     private fun registerErrorMessage(e: Exception?): String = when (e) {
         is FirebaseAuthUserCollisionException -> "That email is already registered. Try logging in."
         is FirebaseAuthWeakPasswordException -> "That password is too weak."
@@ -215,24 +254,13 @@ class Registration : AppCompatActivity() {
         else -> e?.message ?: "Registration failed"
     }
 
-    private fun goToLogin() {
-        val intent = Intent(this, MainActivity::class.java)
-        intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-        startActivity(intent)
-        finish()
-    }
+    // ---------- Constants ----------
 
-    private fun goToDashboard() {
-        val intent = Intent(this, Dashboard::class.java)
-        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-        startActivity(intent)
-        finish()
-    }
-
-    private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
-
+    // Holds the log tag and sign-up behavior switch.
     companion object {
+        // Log tag for this screen.
         private const val TAG = "Register"
+        // If false, a new user is signed out and sent to the login screen.
         private const val AUTO_LOGIN = false
     }
 }

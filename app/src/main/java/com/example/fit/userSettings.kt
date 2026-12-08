@@ -18,25 +18,30 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.google.firebase.auth.FirebaseAuth
 
+// Settings screen for editing the profile, changing photo or password, and logout.
 class userSettings : AppCompatActivity() {
 
-    private val auth = FirebaseAuth.getInstance()
+    // ---------- Properties ----------
 
+    private val auth = FirebaseAuth.getInstance()
     private lateinit var etFullName: EditText
     private lateinit var etBirthday: EditText
     private lateinit var etContactNumber: EditText
     private lateinit var btnSaveProfile: Button
-
+    // Ids of fields the user has typed in, so reloads do not overwrite them.
     private val editedFields = mutableSetOf<Int>()
-
+    // True while code sets text, so it does not count as a user edit.
     private var programmatic = false
-
+    // True while a save is in flight; blocks double submits.
     private var saving = false
-
+    // Counts loads so stale responses are ignored.
     private var loadSeq = 0
-
+    // Last loaded or saved name; name fields are written only if the input differs.
     private var loadedFullName = ""
 
+    // ---------- Lifecycle ----------
+
+    // Redirects if signed out; else binds fields, edit tracking and buttons.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -79,6 +84,7 @@ class userSettings : AppCompatActivity() {
         }
     }
 
+    // Rechecks sign-in, then reloads the photo and profile.
     override fun onResume() {
         super.onResume()
         if (auth.currentUser == null) {
@@ -89,74 +95,9 @@ class userSettings : AppCompatActivity() {
         loadProfile()
     }
 
+    // ---------- Actions and navigation ----------
 
-    private fun trackEdits(et: EditText) {
-        et.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-            override fun afterTextChanged(s: Editable?) {
-                if (programmatic) return
-                editedFields.add(et.id)
-                et.error = null
-            }
-        })
-    }
-
-    private fun setField(et: EditText, text: String) {
-        if (et.text.toString() == text) return
-        programmatic = true
-        try {
-            et.setText(text)
-            et.setSelection(et.text.length)
-        } finally {
-            programmatic = false
-        }
-    }
-
-    private fun applyLoaded(et: EditText, text: String) {
-        if (et.id !in editedFields) setField(et, text)
-    }
-
-
-    private fun loadProfile() {
-        setText(ID_EMAIL, auth.currentUser?.email ?: "")
-
-        val seq = ++loadSeq
-
-        FitRepo.loadProfile()
-            .addOnSuccessListener { doc ->
-                if (seq != loadSeq) return@addOnSuccessListener
-
-                if (!doc.exists()) {
-                    setText(ID_HEADER_NAME, "Profile not found")
-                    return@addOnSuccessListener
-                }
-
-                val first = doc.getString("firstName").orEmpty()
-                val last = doc.getString("lastName").orEmpty()
-                val fullName = collapseSpaces("$first $last")
-
-                setText(ID_HEADER_NAME, fullName.ifEmpty { "—" })
-                setText(ID_EMAIL, doc.getString("email") ?: auth.currentUser?.email ?: "")
-
-                loadedFullName = fullName
-                applyLoaded(etFullName, fullName)
-
-                val rawBirthday = doc.getString("birthday").orEmpty()
-                val birthday = ProfileValidation.normalizeBirthday(rawBirthday) ?: rawBirthday
-                applyLoaded(etBirthday, birthday)
-
-                applyLoaded(etContactNumber, doc.getString("contact").orEmpty())
-            }
-            .addOnFailureListener { e ->
-                if (seq != loadSeq) return@addOnFailureListener
-                Log.w(TAG, "loadProfile failed", e)
-                setText(ID_HEADER_NAME, "Couldn't load profile")
-                Toast.makeText(this, "Could not load profile: ${e.message}", Toast.LENGTH_LONG).show()
-            }
-    }
-
-
+    // Validates the form, then writes birthday, contact and any changed name.
     private fun saveProfile() {
         if (saving) return
 
@@ -235,18 +176,7 @@ class userSettings : AppCompatActivity() {
         }
     }
 
-    private fun collapseSpaces(text: String): String = text.trim().replace(SPACES, " ")
-
-
-    private fun setText(idName: String, text: String) {
-        val id = resources.getIdentifier(idName, "id", packageName)
-        if (id == 0) {
-            Log.w(TAG, "No view with id '$idName' in activity_user_settings.xml, skipping")
-            return
-        }
-        findViewById<TextView>(id)?.text = text
-    }
-
+    // Asks for confirmation, then signs out and opens the login screen.
     private fun confirmLogout() {
         AlertDialog.Builder(this)
             .setTitle("Log out")
@@ -259,6 +189,7 @@ class userSettings : AppCompatActivity() {
             .show()
     }
 
+    // Opens the login screen and clears the back stack.
     private fun goToLogin() {
         val intent = Intent(this, MainActivity::class.java)
         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
@@ -266,11 +197,107 @@ class userSettings : AppCompatActivity() {
         finish()
     }
 
+    // ---------- Rendering ----------
+
+    // Marks a field as edited and clears its error when the user types.
+    private fun trackEdits(et: EditText) {
+        et.addTextChangedListener(object : TextWatcher {
+            // Does nothing; required by the interface.
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            // Does nothing; required by the interface.
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            // Records a user edit and clears the field's error.
+            override fun afterTextChanged(s: Editable?) {
+                if (programmatic) return
+                editedFields.add(et.id)
+                et.error = null
+            }
+        })
+    }
+
+    // Sets a field's text from code without marking it as edited.
+    private fun setField(et: EditText, text: String) {
+        if (et.text.toString() == text) return
+        programmatic = true
+        try {
+            et.setText(text)
+            et.setSelection(et.text.length)
+        } finally {
+            programmatic = false
+        }
+    }
+
+    // Fills a field with loaded data unless the user has already edited it.
+    private fun applyLoaded(et: EditText, text: String) {
+        if (et.id !in editedFields) setField(et, text)
+    }
+
+    // Sets a text view found by id name; logs and skips it if the layout lacks it.
+    private fun setText(idName: String, text: String) {
+        val id = resources.getIdentifier(idName, "id", packageName)
+        if (id == 0) {
+            Log.w(TAG, "No view with id '$idName' in activity_user_settings.xml, skipping")
+            return
+        }
+        findViewById<TextView>(id)?.text = text
+    }
+
+    // ---------- Data helpers ----------
+
+    // Fetches the profile and fills the form, ignoring stale responses.
+    private fun loadProfile() {
+        setText(ID_EMAIL, auth.currentUser?.email ?: "")
+
+        val seq = ++loadSeq
+
+        FitRepo.loadProfile()
+            .addOnSuccessListener { doc ->
+                if (seq != loadSeq) return@addOnSuccessListener
+
+                if (!doc.exists()) {
+                    setText(ID_HEADER_NAME, "Profile not found")
+                    return@addOnSuccessListener
+                }
+
+                val first = doc.getString("firstName").orEmpty()
+                val last = doc.getString("lastName").orEmpty()
+                val fullName = collapseSpaces("$first $last")
+
+                setText(ID_HEADER_NAME, fullName.ifEmpty { "—" })
+                setText(ID_EMAIL, doc.getString("email") ?: auth.currentUser?.email ?: "")
+
+                loadedFullName = fullName
+                applyLoaded(etFullName, fullName)
+
+                val rawBirthday = doc.getString("birthday").orEmpty()
+                val birthday = ProfileValidation.normalizeBirthday(rawBirthday) ?: rawBirthday
+                applyLoaded(etBirthday, birthday)
+
+                applyLoaded(etContactNumber, doc.getString("contact").orEmpty())
+            }
+            .addOnFailureListener { e ->
+                if (seq != loadSeq) return@addOnFailureListener
+                Log.w(TAG, "loadProfile failed", e)
+                setText(ID_HEADER_NAME, "Couldn't load profile")
+                Toast.makeText(this, "Could not load profile: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+    }
+
+    // Trims the text and reduces each run of whitespace to one space.
+    private fun collapseSpaces(text: String): String = text.trim().replace(SPACES, " ")
+
+    // ---------- Constants ----------
+
+    // Holds the log tag, whitespace pattern and view id names.
     companion object {
+        // Log tag for this screen.
         private const val TAG = "UserSettings"
+        // Matches runs of whitespace.
         private val SPACES = Regex("\\s+")
 
+        // Id name of the header name text.
         private const val ID_HEADER_NAME = "tvName"
+        // Id name of the email field.
         private const val ID_EMAIL = "etEmail"
     }
 }
