@@ -7,36 +7,25 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-// Tracks which exercises are checked off today, per user and routine.
 object ProgressStore {
-    // ---------- Constants ----------
 
-    // SharedPreferences file that stores progress.
     private const val PREFS_NAME = "progress_store"
-    // Date format used in keys and cloud documents.
     private const val DATE_PATTERN = "yyyy-MM-dd"
-    // Length of a formatted date, used to split keys.
     private const val DATE_LENGTH = 10
-    // Days of local history kept before old entries are pruned.
     private const val KEEP_DAYS = 7
 
-    // ---------- Today's progress ----------
 
-    // Returns today's date as a key string.
     fun todayKey(): String = newFormat().format(Date())
 
-    // True if the exercise is checked off today in the routine.
     fun isDone(context: Context, routineId: String, exerciseName: String): Boolean = try {
         exerciseName in doneSet(context, routineId)
     } catch (e: Exception) {
         false
     }
 
-    // Returns today's checked exercise names for a routine.
     private fun doneSet(context: Context, routineId: String): Set<String> =
         prefs(context).getStringSet(key(uid(), routineId, todayKey()), null) ?: emptySet()
 
-    // Checks or unchecks an exercise for today and pushes the routine's list to the cloud.
     fun setDone(context: Context, routineId: String, exerciseName: String, done: Boolean) {
         try {
             val owner = uid()
@@ -54,7 +43,6 @@ object ProgressStore {
         }
     }
 
-    // Counts the routine's workouts that are checked off today.
     fun doneCount(context: Context, routine: Routine): Int = try {
         val done = doneSet(context, routine.id)
         routine.workouts.count { it.name in done }
@@ -62,9 +50,7 @@ object ProgressStore {
         0
     }
 
-    // ---------- Cloud sync ----------
 
-    // Returns today's checked exercises for every routine of the current user.
     fun exportToday(context: Context): Map<String, List<String>> = try {
         val prefix = prefix(uid())
         val today = todayKey()
@@ -81,7 +67,6 @@ object ProgressStore {
         emptyMap()
     }
 
-    // Replaces the day's checks with cloud data and prunes entries older than KEEP_DAYS.
     fun applyCloudToday(context: Context, date: String, checked: Map<String, List<String>>) {
         try {
             val fmt = newFormat()
@@ -110,30 +95,22 @@ object ProgressStore {
         }
     }
 
-    // ---------- Storage helpers ----------
-
-    // Returns the progress SharedPreferences file.
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    // Returns the signed-in user's id, or "guest".
     private fun uid(): String = try {
         FirebaseAuth.getInstance().currentUser?.uid ?: "guest"
     } catch (e: Exception) {
         "guest"
     }
 
-    // Creates a strict date formatter; a new one each time since it is not thread-safe.
     private fun newFormat(): SimpleDateFormat =
         SimpleDateFormat(DATE_PATTERN, Locale.US).apply { isLenient = false }
 
-    // Key prefix shared by all of a user's progress entries.
     private fun prefix(uid: String) = "progress_${uid}_"
 
-    // Builds the prefs key for one routine on one date.
     private fun key(uid: String, routineId: String, date: String) = "${prefix(uid)}${routineId}_$date"
 
-    // True if the text is a real date in the exact expected format.
     private fun isValidDate(fmt: SimpleDateFormat, text: String): Boolean = try {
         val date = fmt.parse(text)
         date != null && fmt.format(date) == text
@@ -141,7 +118,6 @@ object ProgressStore {
         false
     }
 
-    // Splits a progress key into routine id and date, or returns null if it does not match.
     private fun parseKey(key: String, prefix: String, fmt: SimpleDateFormat): Pair<String, String>? {
         if (!key.startsWith(prefix)) return null
         val rest = key.substring(prefix.length)
