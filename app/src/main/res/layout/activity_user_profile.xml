@@ -262,7 +262,6 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/imgWorkout" />
 
-                <!-- Active routine header (visible only when a routine exists) -->
                 <LinearLayout
                     android:id="@+id/workoutHeader"
                     android:layout_width="0dp"
@@ -344,7 +343,6 @@
                         app:tint="#FFFFFF" />
                 </LinearLayout>
 
-                <!-- Workouts of the active routine (collapsed by default) -->
                 <LinearLayout
                     android:id="@+id/llWorkoutRows"
                     android:layout_width="0dp"

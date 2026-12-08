@@ -6,7 +6,6 @@
     android:layout_height="match_parent"
     android:background="#1C2126">
 
-    <!-- HEADER (copied from the other screens) -->
     <ImageView
         android:id="@+id/imageView"
         android:layout_width="0dp"
