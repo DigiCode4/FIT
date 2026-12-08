@@ -67,7 +67,6 @@
             android:textSize="13sp" />
     </LinearLayout>
 
-    <!-- Always visible: muscle group + level, Add Workout -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
