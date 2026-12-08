@@ -20,37 +20,34 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.firebase.auth.FirebaseAuth
 
-// One muscle group heading with the workouts listed under it.
+
 data class MuscleGroupSection(val name: String, val workouts: List<Workout>)
 
-// Screen that browses the workout catalog and adds workouts to the active routine.
+
 class SuggestedWorkouts : AppCompatActivity() {
 
-    // ---------- Properties ----------
 
     private lateinit var spLevel: Spinner
     private lateinit var tvNoResults: TextView
     private lateinit var tvAddingTo: TextView
     private lateinit var tvAddedCount: TextView
-    // Adapter for the collapsible muscle group list.
+
     private lateinit var groupAdapter: GroupAdapter
 
-    // Full catalog as loaded, before the level filter.
+
     private var allWorkouts: List<Workout> = emptyList()
-    // True once the catalog has arrived; filtering waits for it.
+
     private var loaded = false
 
-    // Blocks a second confirm dialog on rapid double taps.
+
     private var confirming = false
 
-    // Refreshes the target routine label when cloud data changes.
+
     private val cloudListener: () -> Unit = {
         if (!isFinishing && ::tvAddingTo.isInitialized) updateAddingTo()
     }
 
-    // ---------- Lifecycle ----------
 
-    // Redirects signed-out users, wires the views and loads the catalog.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -79,7 +76,9 @@ class SuggestedWorkouts : AppCompatActivity() {
         spLevel.adapter = darkAdapter(listOf(WorkoutCatalog.ALL_LEVELS))
 
         spLevel.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) = applyFilter()
+            override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) =
+                applyFilter()
+
             override fun onNothingSelected(p: AdapterView<*>?) {}
         }
 
@@ -96,7 +95,8 @@ class SuggestedWorkouts : AppCompatActivity() {
             setSpinnerItems(
                 spLevel,
                 listOf(WorkoutCatalog.ALL_LEVELS) +
-                        list.map { it.level }.distinct().sortedWith(compareBy({ levelRank(it) }, { it }))
+                        list.map { it.level }.distinct()
+                            .sortedWith(compareBy({ levelRank(it) }, { it }))
             )
             applyFilter()
         }
@@ -104,38 +104,41 @@ class SuggestedWorkouts : AppCompatActivity() {
         BottomNav.setup(this, SuggestedWorkouts::class.java)
     }
 
-    // Starts listening for cloud sync updates.
+
     override fun onStart() {
         super.onStart()
         CloudSync.addListener(cloudListener)
     }
 
-    // Refreshes the target routine label and the profile photo.
+
     override fun onResume() {
         super.onResume()
         if (::tvAddingTo.isInitialized) updateAddingTo()
         findViewById<ImageView>(R.id.imgProfile)?.let { ProfilePhoto.load(it) }
     }
 
-    // Stops listening for cloud sync updates.
+
     override fun onStop() {
         super.onStop()
         CloudSync.removeListener(cloudListener)
     }
 
-    // ---------- User actions ----------
 
-    // Asks to confirm adding a workout; duplicates are checked first since adding mutates.
     private fun addToRoutine(workout: Workout) {
         if (confirming || isFinishing) return
 
         val routine = RoutineStore.current
         if (routine == null) {
-            Toast.makeText(this, "Create a routine first in Workout Program", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Create a routine first in Workout Program", Toast.LENGTH_SHORT)
+                .show()
             return
         }
         if (routine.workouts.any { it.name == workout.name }) {
-            Toast.makeText(this, "${workout.name} is already in ${routine.name}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                this,
+                "${workout.name} is already in ${routine.name}",
+                Toast.LENGTH_SHORT
+            ).show()
             return
         }
 
@@ -149,24 +152,33 @@ class SuggestedWorkouts : AppCompatActivity() {
             .show()
     }
 
-    // Adds the workout if the active routine is unchanged, then reports the result.
+
     private fun confirmAdd(workout: Workout, routine: Routine) {
         val target = RoutineStore.current
         when {
             target == null || target.id != routine.id ->
-                Toast.makeText(this, "Active routine changed. Please try again.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    this,
+                    "Active routine changed. Please try again.",
+                    Toast.LENGTH_SHORT
+                ).show()
+
             !RoutineStore.addWorkout(workout) ->
-                Toast.makeText(this, "${workout.name} is already in ${routine.name}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    this,
+                    "${workout.name} is already in ${routine.name}",
+                    Toast.LENGTH_SHORT
+                ).show()
+
             else -> {
                 updateAddedCount()
-                Toast.makeText(this, "Added ${workout.name} to ${routine.name}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Added ${workout.name} to ${routine.name}", Toast.LENGTH_SHORT)
+                    .show()
             }
         }
     }
 
-    // ---------- Rendering ----------
 
-    // Shows which routine workouts will be added to, plus its workout count.
     private fun updateAddingTo() {
         val name = RoutineStore.current?.name
         tvAddingTo.text =
@@ -214,7 +226,11 @@ class SuggestedWorkouts : AppCompatActivity() {
                     textSize = 14f
                 }
 
-            override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View =
+            override fun getDropDownView(
+                position: Int,
+                convertView: View?,
+                parent: ViewGroup
+            ): View =
                 (super.getDropDownView(position, convertView, parent) as TextView).apply {
                     setTextColor(Color.WHITE)
                     setBackgroundColor(Color.parseColor("#2A3238"))
@@ -239,7 +255,10 @@ class SuggestedWorkouts : AppCompatActivity() {
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH =
-            VH(LayoutInflater.from(parent.context).inflate(R.layout.item_muscle_group, parent, false))
+            VH(
+                LayoutInflater.from(parent.context)
+                    .inflate(R.layout.item_muscle_group, parent, false)
+            )
 
         override fun getItemCount() = items.size
 
@@ -268,7 +287,8 @@ class SuggestedWorkouts : AppCompatActivity() {
             if (open) {
                 val inflater = LayoutInflater.from(holder.container.context)
                 section.workouts.forEach { workout ->
-                    val card = inflater.inflate(R.layout.item_suggested_workout, holder.container, false)
+                    val card =
+                        inflater.inflate(R.layout.item_suggested_workout, holder.container, false)
                     bindExercise(card, workout)
                     holder.container.addView(card)
                 }

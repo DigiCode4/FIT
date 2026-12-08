@@ -109,7 +109,8 @@ object ProgressStore {
 
     private fun prefix(uid: String) = "progress_${uid}_"
 
-    private fun key(uid: String, routineId: String, date: String) = "${prefix(uid)}${routineId}_$date"
+    private fun key(uid: String, routineId: String, date: String) =
+        "${prefix(uid)}${routineId}_$date"
 
     private fun isValidDate(fmt: SimpleDateFormat, text: String): Boolean = try {
         val date = fmt.parse(text)
@@ -118,7 +119,11 @@ object ProgressStore {
         false
     }
 
-    private fun parseKey(key: String, prefix: String, fmt: SimpleDateFormat): Pair<String, String>? {
+    private fun parseKey(
+        key: String,
+        prefix: String,
+        fmt: SimpleDateFormat
+    ): Pair<String, String>? {
         if (!key.startsWith(prefix)) return null
         val rest = key.substring(prefix.length)
         if (rest.length < DATE_LENGTH + 2) return null

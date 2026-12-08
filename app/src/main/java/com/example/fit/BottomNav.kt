@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.Intent
 import android.widget.ImageView
 
-// Wires the bottom navigation bar shared by the main screens.
 object BottomNav {
 
     fun setup(
@@ -17,7 +16,7 @@ object BottomNav {
         bind(activity, R.id.navTimer, current, RepCount::class.java, guard)
     }
 
-    //
+
     private fun bind(
         activity: Activity,
         viewId: Int,
@@ -33,7 +32,11 @@ object BottomNav {
     }
 
 
-    private fun navigate(activity: Activity, current: Class<out Activity>, target: Class<out Activity>) {
+    private fun navigate(
+        activity: Activity,
+        current: Class<out Activity>,
+        target: Class<out Activity>
+    ) {
         val intent = Intent(activity, target)
         intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         activity.startActivity(intent)

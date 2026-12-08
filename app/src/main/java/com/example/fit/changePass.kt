@@ -14,12 +14,10 @@ import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 
-// Dialog-style screen for changing the account password.
+
 class changePass : AppCompatActivity() {
 
-    // ---------- Lifecycle ----------
 
-    // Wires the form; validates, re-authenticates, and only then changes the password.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_change_pass)
@@ -57,9 +55,13 @@ class changePass : AppCompatActivity() {
             }
 
             val user = FirebaseAuth.getInstance().currentUser
-            if (user == null) { finish(); return@setOnClickListener }
+            if (user == null) {
+                finish(); return@setOnClickListener
+            }
             val email = user.email
-            if (email.isNullOrEmpty()) { finish(); return@setOnClickListener }
+            if (email.isNullOrEmpty()) {
+                finish(); return@setOnClickListener
+            }
 
             btnSave.isEnabled = false
 
@@ -92,32 +94,29 @@ class changePass : AppCompatActivity() {
         }
     }
 
-    // ---------- UI helpers ----------
 
-    // Shows a long toast message.
     private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
 
-    // ---------- Data helpers ----------
 
-    // Returns a message for network or rate-limit errors, else null.
     private fun commonMessage(e: Exception?): String? = when (e) {
         is FirebaseNetworkException -> "No internet connection. Check your network and try again."
         is FirebaseTooManyRequestsException -> "Too many attempts. Please try again later."
         else -> null
     }
 
-    // Turns a re-authentication failure into a message.
+
     private fun reauthMessage(e: Exception?): String =
         commonMessage(e) ?: when (e) {
             is FirebaseAuthInvalidCredentialsException -> "Your current password is incorrect."
             else -> "Couldn't verify your password. Please try again."
         }
 
-    // Turns a password update failure into a message.
+
     private fun updateMessage(e: Exception?): String =
         commonMessage(e) ?: when (e) {
             is FirebaseAuthRecentLoginRequiredException ->
                 "For security, please log out and log in again, then change your password."
+
             is FirebaseAuthWeakPasswordException -> "That password is too weak."
             else -> "Couldn't update your password. Please try again."
         }

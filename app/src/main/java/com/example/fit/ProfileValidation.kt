@@ -5,7 +5,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-// Validates and formats names, Philippine mobile numbers and birthdays.
+
 object ProfileValidation {
 
 

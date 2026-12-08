@@ -20,41 +20,33 @@ import com.google.firebase.firestore.SetOptions
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.util.UUID
-// Firestore access for the user's profile, settings, measurements and sets.
+
 object FitRepo {
 
-    // ---------- Properties ----------
 
-    // Fallback values for settings the user has not saved.
     val DEFAULT_SETTINGS: Map<String, Any> = mapOf("units" to "metric")
     private val db get() = FirebaseFirestore.getInstance()
 
-    // ---------- Profile ----------
 
-    // Fetches the user document.
     fun loadProfile(): Task<DocumentSnapshot> =
         userRef()?.get() ?: notSignedIn()
 
-    // Merges the given fields into the user document.
+
     fun updateProfile(fields: Map<String, Any>): Task<Void> =
         userRef()?.set(fields, SetOptions.merge()) ?: notSignedIn()
 
-    // ---------- Settings ----------
 
-    // Layers saved settings over defaults, so missing keys never come back null.
     fun loadSettings(): Task<Map<String, Any>> = loadProfile().continueWith { task ->
         @Suppress("UNCHECKED_CAST")
         val saved = task.result?.get("settings") as? Map<String, Any> ?: emptyMap()
         DEFAULT_SETTINGS + saved
     }
 
-    // Merges changed settings into the user document.
+
     fun saveSettings(changes: Map<String, Any>): Task<Void> =
         updateProfile(mapOf("settings" to changes))
 
-    // ---------- Measurements ----------
 
-    // Computes BMI, then batch-writes a history entry and the latest values.
     fun saveMeasurement(weightKg: Double, heightCm: Double): Task<Void> {
         val user = userRef() ?: return notSignedIn()
         val meters = heightCm / 100.0
@@ -83,19 +75,17 @@ object FitRepo {
         return batch.commit()
     }
 
-    // Fetches measurements, newest first, up to the limit.
+
     fun measurementHistory(limit: Long = 30): Task<QuerySnapshot> =
         userRef()?.collection("measurements")
             ?.orderBy("createdAt", Query.Direction.DESCENDING)
             ?.limit(limit)
             ?.get() ?: notSignedIn()
 
-    // ---------- Workout sets ----------
 
-    // Creates a unique id for a workout session.
     fun newSessionId(): String = UUID.randomUUID().toString()
 
-    // Adds one completed set to the rep history.
+
     fun saveSet(sessionId: String, setNumber: Int, reps: Int): Task<DocumentReference> =
         userRef()?.collection("repStats")?.add(
             mapOf(
@@ -106,35 +96,29 @@ object FitRepo {
             )
         ) ?: notSignedIn()
 
-    // Fetches sets, newest first, up to the limit.
+
     fun recentSets(limit: Long = 50): Task<QuerySnapshot> =
         userRef()?.collection("repStats")
             ?.orderBy("createdAt", Query.Direction.DESCENDING)
             ?.limit(limit)
             ?.get() ?: notSignedIn()
 
-    // ---------- Shared helpers ----------
 
-    // Returns the signed-in user's document, or null if signed out.
     private fun userRef(): DocumentReference? =
         FirebaseAuth.getInstance().currentUser?.uid?.let { db.collection("users").document(it) }
 
-    // Returns an already-failed task for signed-out calls.
+
     private fun <T> notSignedIn(): Task<T> =
         Tasks.forException(IllegalStateException("Not signed in"))
 }
 
-// Converts photos between URIs, bitmaps and Base64 strings.
+
 object PhotoCodec {
 
-    // ---------- Constants ----------
 
-    // Pixel size photos are reduced toward; encoded images never exceed it.
     private const val MAX_SIDE = 256
 
-    // ---------- Reading images ----------
 
-    // Decodes a downsampled, upright bitmap from a URI, or null on failure.
     fun fromUri(context: Context, uri: Uri): Bitmap? = try {
         val resolver = context.contentResolver
 
@@ -155,22 +139,31 @@ object PhotoCodec {
         null
     }
 
-    // Reads the rotation in degrees from the image's EXIF data.
+
     private fun exifDegrees(input: InputStream): Int =
-        when (ExifInterface(input).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+        when (ExifInterface(input).getAttributeInt(
+            ExifInterface.TAG_ORIENTATION,
+            ExifInterface.ORIENTATION_NORMAL
+        )) {
             ExifInterface.ORIENTATION_ROTATE_90 -> 90
             ExifInterface.ORIENTATION_ROTATE_180 -> 180
             ExifInterface.ORIENTATION_ROTATE_270 -> 270
             else -> 0
         }
 
-    // Returns the bitmap rotated by the given degrees.
+
     private fun rotate(bmp: Bitmap, degrees: Int): Bitmap =
-        Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, Matrix().apply { postRotate(degrees.toFloat()) }, true)
+        Bitmap.createBitmap(
+            bmp,
+            0,
+            0,
+            bmp.width,
+            bmp.height,
+            Matrix().apply { postRotate(degrees.toFloat()) },
+            true
+        )
 
-    // ---------- Encoding ----------
 
-    // Scales down if needed and encodes the bitmap as a Base64 JPEG.
     fun toBase64(bitmap: Bitmap): String {
         val scale = MAX_SIDE.toFloat() / maxOf(bitmap.width, bitmap.height)
         val scaled = if (scale < 1f) {
@@ -186,7 +179,7 @@ object PhotoCodec {
         return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
     }
 
-    // Decodes a Base64 string to a bitmap, or null if empty or invalid.
+
     fun fromBase64(data: String?): Bitmap? {
         if (data.isNullOrEmpty()) return null
         return try {

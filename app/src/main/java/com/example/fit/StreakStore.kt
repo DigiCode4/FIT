@@ -8,20 +8,17 @@ import java.util.Date
 import java.util.Locale
 import java.util.TreeSet
 
-// Records which routines were completed on each day and computes workout streaks.
-object StreakStore {
-    // ---------- Constants ----------
 
-    // SharedPreferences file that stores streak days.
+object StreakStore {
+
+
     private const val PREFS_NAME = "streak_store"
-    // Date format used in keys and cloud documents.
+
     private const val DATE_PATTERN = "yyyy-MM-dd"
-    // Length of a formatted date, used to validate keys.
+
     private const val DATE_LENGTH = 10
 
-    // ---------- Recording ----------
 
-    // Marks a routine complete or incomplete for today and pushes the day to the cloud.
     fun setRoutineComplete(context: Context, routineId: String, complete: Boolean) {
         try {
             val owner = uid()
@@ -39,16 +36,14 @@ object StreakStore {
         }
     }
 
-    // ---------- Streak queries ----------
 
-    // True if at least one routine was completed today.
     fun isTodayDone(context: Context): Boolean = try {
         isStreakDay(context, prefix(uid()), newFormat(), todayNoon())
     } catch (e: Exception) {
         false
     }
 
-    // Counts consecutive completed days ending today, or yesterday if today is not done yet.
+
     fun currentStreak(context: Context): Int = try {
         val prefix = prefix(uid())
         val fmt = newFormat()
@@ -66,7 +61,7 @@ object StreakStore {
         0
     }
 
-    // True if the given day has at least one completed routine.
+
     private fun isStreakDay(
         context: Context,
         prefix: String,
@@ -77,7 +72,7 @@ object StreakStore {
         return set != null && set.isNotEmpty()
     }
 
-    // Returns the longest run of consecutive completed days in the stored history.
+
     fun bestStreak(context: Context): Int = try {
         val prefix = prefix(uid())
         val fmt = newFormat()
@@ -106,7 +101,7 @@ object StreakStore {
         0
     }
 
-    // Returns the date string for the day before the given one, or null if unparsable.
+
     private fun dayBefore(fmt: SimpleDateFormat, day: String): String? {
         val date = parseDay(fmt, day) ?: return null
         val cal = Calendar.getInstance().apply {
@@ -117,9 +112,7 @@ object StreakStore {
         return fmt.format(cal.time)
     }
 
-    // ---------- Cloud sync ----------
 
-    // Returns the current user's full streak history as day to sorted routine ids.
     fun exportAll(context: Context): Map<String, List<String>> = try {
         val prefix = prefix(uid())
         val fmt = newFormat()
@@ -136,7 +129,7 @@ object StreakStore {
         emptyMap()
     }
 
-    // Replaces the current user's local streak history with the cloud copy.
+
     fun applyCloud(context: Context, byDay: Map<String, List<String>>) {
         try {
             val fmt = newFormat()
@@ -157,27 +150,25 @@ object StreakStore {
         }
     }
 
-    // ---------- Storage helpers ----------
 
-    // Returns the streak SharedPreferences file.
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    // Returns the signed-in user's id, or "guest".
+
     private fun uid(): String = try {
         FirebaseAuth.getInstance().currentUser?.uid ?: "guest"
     } catch (e: Exception) {
         "guest"
     }
 
-    // Key prefix shared by all of a user's streak days.
+
     private fun prefix(uid: String) = "streak_${uid}_"
 
-    // Creates a strict date formatter; a new one each time since it is not thread-safe.
+
     private fun newFormat(): SimpleDateFormat =
         SimpleDateFormat(DATE_PATTERN, Locale.US).apply { isLenient = false }
 
-    // Returns today at noon, which keeps day math safe across DST changes.
+
     private fun todayNoon(): Calendar = Calendar.getInstance().apply {
         set(Calendar.HOUR_OF_DAY, 12)
         set(Calendar.MINUTE, 0)
@@ -185,14 +176,14 @@ object StreakStore {
         set(Calendar.MILLISECOND, 0)
     }
 
-    // Parses a date string, returning null on failure.
+
     private fun parseDay(fmt: SimpleDateFormat, text: String): Date? = try {
         fmt.parse(text)
     } catch (e: Exception) {
         null
     }
 
-    // True if the text is a real date in the exact expected format.
+
     private fun isValidDay(fmt: SimpleDateFormat, text: String): Boolean {
         if (text.length != DATE_LENGTH) return false
         val date = parseDay(fmt, text) ?: return false

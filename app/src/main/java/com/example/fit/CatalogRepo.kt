@@ -6,23 +6,23 @@ import android.util.Log
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 
-// Loads the workout catalog from Firestore, falling back to the built-in offline list.
+Loads the workout catalog from Firestore, falling back to the built-in offline list.
 object CatalogRepo {
-    // ---------- State ----------
+    ---------- State ----------
 
-    // Log tag for catalog warnings.
+    Log tag for catalog warnings.
     private const val TAG = "CatalogRepo"
-    // Firestore collection that holds the catalog.
+    Firestore collection that holds the catalog.
     private const val COLLECTION = "workoutCatalog"
 
-    // Fixed display order for known muscle groups.
+    Fixed display order for known muscle groups.
     private val GROUP_ORDER = listOf("Chest", "Back", "Legs", "Shoulders", "Arms", "Core")
-    // Posts results to the main thread.
+    Posts results to the main thread.
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    // ---------- Loading ----------
+    ---------- Loading ----------
 
-    // Fetches the catalog and delivers it on the main thread, or the offline list on failure.
+    Fetches the catalog and delivers it on the main thread, or the offline list on failure.
     fun loadCatalog(onResult: (List<Workout>) -> Unit) {
         try {
             FirebaseFirestore.getInstance()
@@ -42,7 +42,7 @@ object CatalogRepo {
         }
     }
 
-    // Converts a catalog document to a Workout, or null if any field is missing or invalid.
+    Converts a catalog document to a Workout, or null if any field is missing or invalid.
     private fun toWorkout(doc: DocumentSnapshot): Workout? = try {
         val name = (doc.get("name") as? String)?.trim()
         val group = (doc.get("muscleGroup") as? String)?.trim()
@@ -63,15 +63,15 @@ object CatalogRepo {
         null
     }
 
-    // Invokes the callback on the main thread.
+    Invokes the callback on the main thread.
     private fun deliver(result: List<Workout>, onResult: (List<Workout>) -> Unit) {
         if (Looper.myLooper() == Looper.getMainLooper()) onResult(result)
         else mainHandler.post { onResult(result) }
     }
 
-    // ---------- Display ----------
+    ---------- Display ----------
 
-    // Groups by muscle in fixed order, unknown groups last; sorts by level then name.
+    Groups by muscle in fixed order, unknown groups last; sorts by level then name.
     fun groupForDisplay(list: List<Workout>): List<Pair<String, List<Workout>>> {
         val byGroup = list.groupBy { it.muscleGroup }
         val known = GROUP_ORDER.filter { it in byGroup }
@@ -86,9 +86,9 @@ object CatalogRepo {
         }
     }
 
-    // ---------- Seeding ----------
+    ---------- Seeding ----------
 
-    // Uploads the built-in catalog to Firestore, one document per workout name.
+    Uploads the built-in catalog to Firestore, one document per workout name.
     fun seedCatalog() {
         val db = FirebaseFirestore.getInstance()
         val batch = db.batch()
